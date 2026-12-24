@@ -153,7 +153,11 @@ fn levels_of(hour: &HourSpec) -> Levels {
         wind: 0.0,
     };
     let c = hour.condition;
-    let default_i = if c == "rain" || c == "snow" { 0.75 } else { 1.0 };
+    let default_i = if c == "rain" || c == "snow" {
+        0.75
+    } else {
+        1.0
+    };
     let i = clamp(hour.intensity.unwrap_or(default_i), 0.0, 1.0);
     match c {
         "partly-cloudy" => v.storm = 0.18 * i,
@@ -220,11 +224,17 @@ impl Day {
         let last = hours.len() - 1;
         let bars = 24.min(hours.len());
         let sunrise = clamp(
-            options.sunrise.filter(|v| v.is_finite()).unwrap_or(SUNRISE_SOLAR),
+            options
+                .sunrise
+                .filter(|v| v.is_finite())
+                .unwrap_or(SUNRISE_SOLAR),
             0.5,
             21.0,
         );
-        let set_raw = options.sunset.filter(|v| v.is_finite()).unwrap_or(SUNSET_SOLAR);
+        let set_raw = options
+            .sunset
+            .filter(|v| v.is_finite())
+            .unwrap_or(SUNSET_SOLAR);
         let sunset = clamp(
             if set_raw < sunrise {
                 set_raw + 24.0
@@ -367,7 +377,8 @@ fn create_stops(level_table: &[Levels], marks: &[[f64; 2]; 4]) -> Vec<Stop> {
                 continue;
             }
             let mut e = s;
-            while on.get(e + 1).copied().unwrap_or(false) || on.get(e + 2).copied().unwrap_or(false) {
+            while on.get(e + 1).copied().unwrap_or(false) || on.get(e + 2).copied().unwrap_or(false)
+            {
                 e += 1;
             }
             done(s, e);
@@ -388,8 +399,15 @@ fn create_stops(level_table: &[Levels], marks: &[[f64; 2]; 4]) -> Vec<Stop> {
 
     let overcast = overcast_inks();
     each(&overcast_mask, |s, e| {
-        let hs = if s == e { vec![s as f64] } else { vec![s as f64, e as f64] };
-        let add = hs.into_iter().map(|h| Stop::from_set(overcast, h)).collect();
+        let hs = if s == e {
+            vec![s as f64]
+        } else {
+            vec![s as f64, e as f64]
+        };
+        let add = hs
+            .into_iter()
+            .map(|h| Stop::from_set(overcast, h))
+            .collect();
         cover(&mut stops, s as f64 - 0.7, e as f64 + 0.7, add);
     });
 
@@ -400,7 +418,11 @@ fn create_stops(level_table: &[Levels], marks: &[[f64; 2]; 4]) -> Vec<Stop> {
         .collect();
     let foggy = foggy_inks();
     each(&foggy_mask, |s, e| {
-        let hs = if s == e { vec![s as f64] } else { vec![s as f64, e as f64] };
+        let hs = if s == e {
+            vec![s as f64]
+        } else {
+            vec![s as f64, e as f64]
+        };
         let add = hs.into_iter().map(|h| Stop::from_set(foggy, h)).collect();
         cover(&mut stops, s as f64 - 0.7, e as f64 + 0.7, add);
     });
@@ -410,7 +432,11 @@ fn create_stops(level_table: &[Levels], marks: &[[f64; 2]; 4]) -> Vec<Stop> {
     let drying = drying_inks();
     each(&falls, |s, e| {
         let from = s as f64 - 1.4;
-        let to = if e > s { e as f64 + 0.5 } else { e as f64 + 1.2 };
+        let to = if e > s {
+            e as f64 + 0.5
+        } else {
+            e as f64 + 1.2
+        };
         let is_snow = |h: usize| -> bool {
             let l = level_table.get(h);
             l.map(|x| x.snow).unwrap_or(0.0) > l.map(|x| x.rain).unwrap_or(0.0)
@@ -433,7 +459,10 @@ fn create_stops(level_table: &[Levels], marks: &[[f64; 2]; 4]) -> Vec<Stop> {
             }
         }
         if by_day(to) {
-            add.push(Stop::from_set(if is_snow(end) { overcast } else { drying }, to));
+            add.push(Stop::from_set(
+                if is_snow(end) { overcast } else { drying },
+                to,
+            ));
         }
         cover(&mut stops, from - 0.3, to + 0.3, add);
     });

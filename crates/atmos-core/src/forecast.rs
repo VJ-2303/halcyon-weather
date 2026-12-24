@@ -69,7 +69,8 @@ pub fn forecast_url(lat: f64, lon: f64) -> String {
 /// Exact port of `src/forecast.js:searchUrl`.
 pub fn search_url(query: &str, language: &str) -> String {
     let bytes = language.as_bytes();
-    let lang = if bytes.len() == 2 && bytes[0].is_ascii_lowercase() && bytes[1].is_ascii_lowercase() {
+    let lang = if bytes.len() == 2 && bytes[0].is_ascii_lowercase() && bytes[1].is_ascii_lowercase()
+    {
         language
     } else {
         "en"
@@ -161,18 +162,14 @@ fn is_valid_iana_timezone(s: &str) -> bool {
 }
 
 fn series_num(block: Option<&Value>, field: &str, length: usize) -> Vec<Option<f64>> {
-    let arr = block
-        .and_then(|b| b.get(field))
-        .and_then(Value::as_array);
+    let arr = block.and_then(|b| b.get(field)).and_then(Value::as_array);
     (0..length)
         .map(|i| json_num(arr.and_then(|a| a.get(i))))
         .collect()
 }
 
 fn series_ms(block: Option<&Value>, field: &str, length: usize) -> Vec<Option<f64>> {
-    let arr = block
-        .and_then(|b| b.get(field))
-        .and_then(Value::as_array);
+    let arr = block.and_then(|b| b.get(field)).and_then(Value::as_array);
     (0..length)
         .map(|i| json_ms(arr.and_then(|a| a.get(i))))
         .collect()
@@ -253,7 +250,10 @@ pub fn places_from(answer: &Value) -> Vec<Place> {
     let mut out = Vec::new();
     for place in results.iter().take(8) {
         let name = clean_text(place.get("name"), 80);
-        let (Some(lat), Some(lon)) = (json_num(place.get("latitude")), json_num(place.get("longitude"))) else {
+        let (Some(lat), Some(lon)) = (
+            json_num(place.get("latitude")),
+            json_num(place.get("longitude")),
+        ) else {
             continue;
         };
         if name.is_empty() || !valid_point(lat, lon) {
@@ -291,7 +291,10 @@ pub fn places_from(answer: &Value) -> Vec<Place> {
 }
 
 pub fn valid_point(lat: f64, lon: f64) -> bool {
-    lat.is_finite() && lon.is_finite() && (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)
+    lat.is_finite()
+        && lon.is_finite()
+        && (-90.0..=90.0).contains(&lat)
+        && (-180.0..=180.0).contains(&lon)
 }
 
 pub fn point_id(lat: f64, lon: f64) -> String {
@@ -302,7 +305,11 @@ pub fn point_id(lat: f64, lon: f64) -> String {
 pub fn hour_at(hourly: &HourlyForecast, time: f64) -> Option<usize> {
     for (i, &t) in hourly.time.iter().enumerate().rev() {
         if t <= time {
-            return if time - t < 3_600_000.0 { Some(i) } else { None };
+            return if time - t < 3_600_000.0 {
+                Some(i)
+            } else {
+                None
+            };
         }
     }
     None

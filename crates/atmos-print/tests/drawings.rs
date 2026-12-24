@@ -7,7 +7,9 @@ use atmos_print::{
 
 #[test]
 fn scene_any_width_light_and_determinism() {
-    let hours: Vec<HourSpec> = (0..25).map(|_| HourSpec::new(Some(5.0), "clear", None)).collect();
+    let hours: Vec<HourSpec> = (0..25)
+        .map(|_| HourSpec::new(Some(5.0), "clear", None))
+        .collect();
     let day = Day::new(
         &hours,
         DayOptions {
@@ -21,17 +23,50 @@ fn scene_any_width_light_and_determinism() {
     for (cells, up) in [(276, 0), (276, 200), (500, 0), (900, 40)] {
         let mut s = SceneEngine::new(cells, up);
         let p_noon = palette_at(&day, 12.0);
-        s.render(1, &day, &p_noon, FrameState { h: 12.0, t: 0.0, rain_t: 0.0, flash: 0.0, bolt: false });
+        s.render(
+            1,
+            &day,
+            &p_noon,
+            FrameState {
+                h: 12.0,
+                t: 0.0,
+                rain_t: 0.0,
+                flash: 0.0,
+                bolt: false,
+            },
+        );
         let noon = s.idx.clone();
         assert_eq!(noon.len(), cells * (LAND + up));
         assert!(noon.iter().all(|&k| k <= 3));
 
         let p_night = palette_at(&day, 23.0);
-        s.render(1, &day, &p_night, FrameState { h: 23.0, t: 0.0, rain_t: 0.0, flash: 0.0, bolt: false });
+        s.render(
+            1,
+            &day,
+            &p_night,
+            FrameState {
+                h: 23.0,
+                t: 0.0,
+                rain_t: 0.0,
+                flash: 0.0,
+                bolt: false,
+            },
+        );
         let night = s.idx.clone();
         assert!(mean(&noon) > mean(&night) + 0.4);
 
-        s.render(1, &day, &p_noon, FrameState { h: 12.0, t: 0.0, rain_t: 0.0, flash: 0.0, bolt: false });
+        s.render(
+            1,
+            &day,
+            &p_noon,
+            FrameState {
+                h: 12.0,
+                t: 0.0,
+                rain_t: 0.0,
+                flash: 0.0,
+                bolt: false,
+            },
+        );
         assert_eq!(s.idx, noon);
 
         for x in [0, cells - 1] {
@@ -47,9 +82,19 @@ fn icons_match_color_and_dpr_contracts() {
         let grid = icon_grid(name);
         assert_eq!(grid.len(), GRID);
         assert!(grid.iter().all(|r| r.len() == GRID));
-        let drawn = grid.iter().flat_map(|r| r.chars()).filter(|&c| c != '.').count();
-        assert!(drawn > 40 && drawn < GRID * GRID * 6 / 10, "{name}: {drawn}");
-        assert!(grid.iter().flat_map(|r| r.chars()).all(|c| c == '.' || colour_of(c, false).is_some()));
+        let drawn = grid
+            .iter()
+            .flat_map(|r| r.chars())
+            .filter(|&c| c != '.')
+            .count();
+        assert!(
+            drawn > 40 && drawn < GRID * GRID * 6 / 10,
+            "{name}: {drawn}"
+        );
+        assert!(grid
+            .iter()
+            .flat_map(|r| r.chars())
+            .all(|c| c == '.' || colour_of(c, false).is_some()));
     }
 
     let mean_rgb = |name: &str| {

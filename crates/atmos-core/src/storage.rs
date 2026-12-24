@@ -14,7 +14,9 @@ fn xdg_dir(env_var: &str, fallback_suffix: &str) -> PathBuf {
         }
     }
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    PathBuf::from(home).join(fallback_suffix).join("atmos-weather")
+    PathBuf::from(home)
+        .join(fallback_suffix)
+        .join("atmos-weather")
 }
 
 pub fn state_path() -> PathBuf {
@@ -37,7 +39,8 @@ fn save_json_atomic<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
         fs::create_dir_all(parent)?;
     }
     let tmp = path.with_extension("json.tmp");
-    let data = serde_json::to_vec(value).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+    let data =
+        serde_json::to_vec(value).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
     fs::write(&tmp, data)?;
     fs::rename(&tmp, path)?;
     Ok(())

@@ -109,7 +109,14 @@ impl SpringState {
     }
 
     /// Advances spring integrator; returns `true` while moving.
-    pub fn tick(&mut self, dt_s: f64, before: bool, after: bool, bars: usize, reduced_motion: bool) -> bool {
+    pub fn tick(
+        &mut self,
+        dt_s: f64,
+        before: bool,
+        after: bool,
+        bars: usize,
+        reduced_motion: bool,
+    ) -> bool {
         self.owed += dt_s.clamp(0.0, 0.06);
         let held = self.mode == SpringMode::Drag;
         if reduced_motion {
@@ -160,7 +167,14 @@ impl SpringState {
         Some((whole as usize, by))
     }
 
-    pub fn travel(&mut self, to: f64, mode: SpringMode, before: bool, after: bool, bars: usize) -> usize {
+    pub fn travel(
+        &mut self,
+        to: f64,
+        mode: SpringMode,
+        before: bool,
+        after: bool,
+        bars: usize,
+    ) -> usize {
         self.target = if mode == SpringMode::Glide {
             clamp(js_round(to), self.low(before), self.high(after, bars))
         } else {
@@ -174,7 +188,11 @@ impl SpringState {
 
     pub fn elastic_drag(from: f64, before: bool, after: bool, bars: usize) -> f64 {
         let lo = if before { f64::NEG_INFINITY } else { 0.0 };
-        let hi = if after { f64::INFINITY } else { bars.saturating_sub(1) as f64 };
+        let hi = if after {
+            f64::INFINITY
+        } else {
+            bars.saturating_sub(1) as f64
+        };
         if from < lo {
             from * 0.25
         } else if from > hi {

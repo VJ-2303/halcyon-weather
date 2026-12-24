@@ -1,8 +1,15 @@
 extern crate gpui_kit as gpui;
 
 mod app;
+mod days;
 mod icons;
+mod input;
+mod menu;
+mod network;
+mod popover;
+mod scene_host;
 mod theme;
+mod titlebar;
 
 use atmos_core::location::current_location;
 use atmos_core::scheduler::{fetch_forecast, forecast_line, now_ms, search_places};
@@ -19,13 +26,18 @@ fn run_print_cli(query: Option<&str>) -> Result<(), String> {
     let now = now_ms();
 
     if let Some(q) = query.filter(|s| !s.trim().is_empty()) {
-        let places = search_places(q, &locale[..locale.len().min(2)])?;
+        let lang: String = locale.chars().take(2).collect();
+        let places = search_places(q, &lang)?;
         let place = places
             .into_iter()
             .next()
             .ok_or_else(|| format!("No place called “{}”", q.trim()))?;
         let fc = fetch_forecast(place.lat, place.lon)?;
-        println!("{}: {}", place.name, forecast_line(&fc, &state, &locale, now));
+        println!(
+            "{}: {}",
+            place.name,
+            forecast_line(&fc, &state, &locale, now)
+        );
         return Ok(());
     }
 
@@ -35,12 +47,20 @@ fn run_print_cli(query: Option<&str>) -> Result<(), String> {
         .ok_or_else(|| "Add a place in Weather first".to_string())?;
     if let Some(entry) = kept_for(&forecasts, Some(&key)) {
         if let Some(fc) = &entry.forecast {
-            println!("{}: {}", place.name, forecast_line(fc, &state, &locale, now));
+            println!(
+                "{}: {}",
+                place.name,
+                forecast_line(fc, &state, &locale, now)
+            );
             return Ok(());
         }
     }
     let fc = fetch_forecast(place.lat, place.lon)?;
-    println!("{}: {}", place.name, forecast_line(&fc, &state, &locale, now));
+    println!(
+        "{}: {}",
+        place.name,
+        forecast_line(&fc, &state, &locale, now)
+    );
     Ok(())
 }
 

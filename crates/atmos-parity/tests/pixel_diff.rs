@@ -141,7 +141,10 @@ fn scene_painter_and_words_match_js_zero_byte_diff() {
         let code: i32 = code_str.parse().unwrap();
         let (cond, int) = from_weather_code(code);
         assert_eq!(cond, expected.condition, "WMO {code} condition");
-        assert!((int - expected.intensity).abs() < 1e-12, "WMO {code} intensity");
+        assert!(
+            (int - expected.intensity).abs() < 1e-12,
+            "WMO {code} intensity"
+        );
     }
 
     // 2. Verify all 17 pixel icons (day & night colors + ink bucket 3 + DPR sizes)
@@ -156,21 +159,40 @@ fn scene_painter_and_words_match_js_zero_byte_diff() {
                 }
             }
         }
-        assert_eq!(seen_letters.len(), entry.day_colors.len(), "icon {name} letters");
+        assert_eq!(
+            seen_letters.len(),
+            entry.day_colors.len(),
+            "icon {name} letters"
+        );
         for (ch_s, expected_hex) in &entry.day_colors {
             let ch = ch_s.chars().next().unwrap();
-            assert_eq!(colour_hex(ch, false).as_deref(), Some(expected_hex.as_str()), "icon {name} day {ch}");
+            assert_eq!(
+                colour_hex(ch, false).as_deref(),
+                Some(expected_hex.as_str()),
+                "icon {name} day {ch}"
+            );
         }
         for (ch_s, expected_hex) in &entry.night_colors {
             let ch = ch_s.chars().next().unwrap();
-            assert_eq!(colour_hex(ch, true).as_deref(), Some(expected_hex.as_str()), "icon {name} night {ch}");
+            assert_eq!(
+                colour_hex(ch, true).as_deref(),
+                Some(expected_hex.as_str()),
+                "icon {name} night {ch}"
+            );
         }
         let ink = ink_icon_grid(name);
-        assert_eq!(ink.contains(&3), entry.ink_svg_has_ink3, "icon {name} ink-3");
+        assert_eq!(
+            ink.contains(&3),
+            entry.ink_svg_has_ink3,
+            "icon {name} ink-3"
+        );
     }
     for (dpr_s, expected) in &manifest.icon_sizes {
         let dpr: f64 = dpr_s.parse().unwrap();
-        assert!((pixel_icon_size(dpr) - expected).abs() < 1e-12, "icon size dpr {dpr}");
+        assert!(
+            (pixel_icon_size(dpr) - expected).abs() < 1e-12,
+            "icon size dpr {dpr}"
+        );
     }
 
     // 3. Verify EVERY scene/painter fixture for 0-byte diff!
@@ -202,7 +224,14 @@ fn scene_painter_and_words_match_js_zero_byte_diff() {
         );
         let mut painter = Painter::new(case.cells, case.up, case.rows);
         let mut rust_rgba_u32 = Vec::new();
-        painter.paint_rgba(&day, &p, case.h, &scene.idx, case.invert, &mut rust_rgba_u32);
+        painter.paint_rgba(
+            &day,
+            &p,
+            case.h,
+            &scene.idx,
+            case.invert,
+            &mut rust_rgba_u32,
+        );
         let rust_rgba: Vec<u8> = rust_rgba_u32.iter().flat_map(|v| v.to_le_bytes()).collect();
         let rust_tint = tint_for(&p, case.invert);
 
@@ -251,12 +280,36 @@ fn scene_painter_and_words_match_js_zero_byte_diff() {
             ));
         }
 
-        assert_eq!(hour_label(case.h, 24), case.hour_label_24, "{}: hour24", case.name);
-        assert_eq!(hour_label(case.h, 12), case.hour_label_12, "{}: hour12", case.name);
-        assert_eq!(condition_label(&day, case.h, 24), case.condition_label_24, "{}: cond24", case.name);
-        assert_eq!(condition_label(&day, case.h, 12), case.condition_label_12, "{}: cond12", case.name);
+        assert_eq!(
+            hour_label(case.h, 24),
+            case.hour_label_24,
+            "{}: hour24",
+            case.name
+        );
+        assert_eq!(
+            hour_label(case.h, 12),
+            case.hour_label_12,
+            "{}: hour12",
+            case.name
+        );
+        assert_eq!(
+            condition_label(&day, case.h, 24),
+            case.condition_label_24,
+            "{}: cond24",
+            case.name
+        );
+        assert_eq!(
+            condition_label(&day, case.h, 12),
+            case.condition_label_12,
+            "{}: cond12",
+            case.name
+        );
         let temp_now = day.temp(case.h.clamp(0.0, (day.bars - 1) as f64));
-        assert!((temp_now - case.temp_at_h).abs() < 1e-12, "{}: tempAtH", case.name);
+        assert!(
+            (temp_now - case.temp_at_h).abs() < 1e-12,
+            "{}: tempAtH",
+            case.name
+        );
     }
 
     assert!(

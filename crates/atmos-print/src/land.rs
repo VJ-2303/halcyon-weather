@@ -67,9 +67,9 @@ pub const FAR: &[f64] = &[
 ];
 
 pub const MID: &[f64] = &[
-    -170.0, 60.0, -130.0, 55.0, -90.0, 61.0, -50.0, 57.0, -10.0, 58.0, 6.0, 60.5, 20.0, 63.5,
-    36.0, 65.0, 52.0, 67.5, 70.0, 67.5, 88.0, 65.0, 104.0, 61.0, 120.0, 56.0, 150.0, 50.0, 180.0,
-    55.0, 220.0, 51.0, 260.0, 57.0, 310.0, 50.0,
+    -170.0, 60.0, -130.0, 55.0, -90.0, 61.0, -50.0, 57.0, -10.0, 58.0, 6.0, 60.5, 20.0, 63.5, 36.0,
+    65.0, 52.0, 67.5, 70.0, 67.5, 88.0, 65.0, 104.0, 61.0, 120.0, 56.0, 150.0, 50.0, 180.0, 55.0,
+    220.0, 51.0, 260.0, 57.0, 310.0, 50.0,
 ];
 
 pub const NEAR: &[f64] = &[
@@ -78,10 +78,10 @@ pub const NEAR: &[f64] = &[
 ];
 
 pub const PINES: &[f64] = &[
-    113.0, 68.0, 17.0, 4.0, 119.0, 67.0, 21.0, 5.0, 126.0, 67.0, 18.0, 4.4, 132.0, 66.0, 24.0,
-    5.6, 137.0, 67.0, 19.0, 5.0, 84.0, 70.0, 12.0, 3.0, 80.0, 71.0, 8.0, 2.4, 109.0, 69.0, 11.0,
-    2.8, 122.0, 69.0, 12.0, 3.0, 129.0, 70.0, 11.0, 3.0, 116.0, 70.0, 9.0, 2.6, 77.5, 71.0, 5.0,
-    1.7, 135.0, 71.0, 10.0, 3.0,
+    113.0, 68.0, 17.0, 4.0, 119.0, 67.0, 21.0, 5.0, 126.0, 67.0, 18.0, 4.4, 132.0, 66.0, 24.0, 5.6,
+    137.0, 67.0, 19.0, 5.0, 84.0, 70.0, 12.0, 3.0, 80.0, 71.0, 8.0, 2.4, 109.0, 69.0, 11.0, 2.8,
+    122.0, 69.0, 12.0, 3.0, 129.0, 70.0, 11.0, 3.0, 116.0, 70.0, 9.0, 2.6, 77.5, 71.0, 5.0, 1.7,
+    135.0, 71.0, 10.0, 3.0,
 ];
 
 pub const SMALL_PINES: &[f64] = &[
@@ -172,7 +172,10 @@ fn cottage(i: usize, j: usize) -> Option<(u8, f64)> {
         if (i + ((j / 3) % 2) * 3) % 6 == 0 {
             return Some((mat::ROOF, 0.35));
         }
-        return Some((mat::ROOF, 0.82 + (hash((i >> 1) as i32, j as i32) - 0.5) * 0.4));
+        return Some((
+            mat::ROOF,
+            0.82 + (hash((i >> 1) as i32, j as i32) - 0.5) * 0.4,
+        ));
     }
     if b < 1.0 && a > 14.5 && a < 18.0 {
         return Some((mat::ROOF, 0.35));
@@ -194,7 +197,14 @@ pub fn build_land(g: GridGeom) -> Land {
     let mut base = vec![0.0f32; total];
     let mut turn = vec![0.0f32; total];
 
-    let put = |x: isize, y: isize, m: u8, b: f64, n: f64, mat_buf: &mut [u8], base: &mut [f32], turn: &mut [f32]| {
+    let put = |x: isize,
+               y: isize,
+               m: u8,
+               b: f64,
+               n: f64,
+               mat_buf: &mut [u8],
+               base: &mut [f32],
+               turn: &mut [f32]| {
         if x < 0 || y < 0 || x >= cw as isize || y >= sh as isize {
             return;
         }
@@ -206,15 +216,27 @@ pub fn build_land(g: GridGeom) -> Land {
 
     for x in 0..cw {
         let ux = g.across(x);
-        let far = ridge(FAR, ux) + (noise(ux / 3.2, 7.0) - 0.5) * 3.0 + (noise(ux / 1.1, 19.0) - 0.5) * 1.3;
+        let far = ridge(FAR, ux)
+            + (noise(ux / 3.2, 7.0) - 0.5) * 3.0
+            + (noise(ux / 1.1, 19.0) - 0.5) * 1.3;
         let mid = ridge(MID, ux) - spires(ux, 1.7, 0.6, 3.4, 91);
-        let near = ridge(NEAR, ux) + (noise(ux / 4.0, 33.0) - 0.5) * 1.4 - spires(ux, 1.3, 0.1, 1.3, 41);
+        let near =
+            ridge(NEAR, ux) + (noise(ux / 4.0, 33.0) - 0.5) * 1.4 - spires(ux, 1.3, 0.1, 1.3, 41);
         let slope = (ridge(MID, ux + 3.0) - ridge(MID, ux - 3.0)) / 6.0;
 
         for y in 0..sh {
             let uy = g.down(y);
             if y >= g.water {
-                put(x as isize, y as isize, mat::WATER, 1.0, 0.0, &mut mat_buf, &mut base, &mut turn);
+                put(
+                    x as isize,
+                    y as isize,
+                    mat::WATER,
+                    1.0,
+                    0.0,
+                    &mut mat_buf,
+                    &mut base,
+                    &mut turn,
+                );
                 continue;
             }
             if uy >= far {
@@ -242,7 +264,16 @@ pub fn build_land(g: GridGeom) -> Land {
                     1.5 + d * 0.014 + gully * 0.4 + rib * 0.45
                 };
                 let nv = side * (if snow { 1.15 } else { 0.75 }) + gully * 0.9 + rib * 0.6;
-                put(x as isize, y as isize, mat::FAR, bv, nv, &mut mat_buf, &mut base, &mut turn);
+                put(
+                    x as isize,
+                    y as isize,
+                    mat::FAR,
+                    bv,
+                    nv,
+                    &mut mat_buf,
+                    &mut base,
+                    &mut turn,
+                );
             }
             if uy >= mid {
                 let d = uy - mid;
@@ -279,7 +310,16 @@ pub fn build_land(g: GridGeom) -> Land {
             }
             if y >= g.water - 1 && mat_buf[y * cw + x] != mat::SKY {
                 let m = mat_buf[y * cw + x];
-                put(x as isize, y as isize, m, 0.15, 0.0, &mut mat_buf, &mut base, &mut turn);
+                put(
+                    x as isize,
+                    y as isize,
+                    m,
+                    0.15,
+                    0.0,
+                    &mut mat_buf,
+                    &mut base,
+                    &mut turn,
+                );
             }
         }
     }
@@ -290,7 +330,10 @@ pub fn build_land(g: GridGeom) -> Land {
         let by = js_round(foot * K as f64) as isize + g.up as isize;
         let h = js_round(uh * K as f64) as isize;
         let w = uw * K as f64;
-        let mut r = Mulberry32::new(at0.wrapping_mul(131).wrapping_add((h as i32).wrapping_mul(17)));
+        let mut r = Mulberry32::new(
+            at0.wrapping_mul(131)
+                .wrapping_add((h as i32).wrapping_mul(17)),
+        );
         let cap_t: isize = if h > 26 { 6 } else { 4 };
         for j in 0..h {
             let t = j as f64 / (h - 1) as f64;
@@ -304,14 +347,34 @@ pub fn build_land(g: GridGeom) -> Land {
                 } else {
                     k as f64 / q.max(1) as f64
                 };
-                let droop = (tier * cap_t as f64 - e.abs() * 1.6 + cap_t as f64).rem_euclid(cap_t as f64);
-                let b = 0.2 - dark + (if droop < 1.2 { 0.34 } else { 0.0 }) + (r.next() - 0.5) * 0.34;
-                put(px + k, by - h + j, mat::TREE, b, e, &mut mat_buf, &mut base, &mut turn);
+                let droop =
+                    (tier * cap_t as f64 - e.abs() * 1.6 + cap_t as f64).rem_euclid(cap_t as f64);
+                let b =
+                    0.2 - dark + (if droop < 1.2 { 0.34 } else { 0.0 }) + (r.next() - 0.5) * 0.34;
+                put(
+                    px + k,
+                    by - h + j,
+                    mat::TREE,
+                    b,
+                    e,
+                    &mut mat_buf,
+                    &mut base,
+                    &mut turn,
+                );
             }
         }
         for j in 0..3isize {
             for k in 0..2isize {
-                put(px + k, by + j - 1, mat::TREE, 0.0, 0.0, &mut mat_buf, &mut base, &mut turn);
+                put(
+                    px + k,
+                    by + j - 1,
+                    mat::TREE,
+                    0.0,
+                    0.0,
+                    &mut mat_buf,
+                    &mut base,
+                    &mut turn,
+                );
             }
         }
     };
@@ -384,7 +447,16 @@ pub fn build_land(g: GridGeom) -> Land {
     for u in [74.5f64, 78.0, 81.5, 85.0, 88.5] {
         let rx = g.x0 + js_round(u * K as f64) as isize;
         for j in 2..6isize {
-            put(rx, g.water as isize + j, mat::WOOD, 0.0, 0.0, &mut mat_buf, &mut base, &mut turn);
+            put(
+                rx,
+                g.water as isize + j,
+                mat::WOOD,
+                0.0,
+                0.0,
+                &mut mat_buf,
+                &mut base,
+                &mut turn,
+            );
         }
     }
 
@@ -402,15 +474,14 @@ fn build_bank(g: GridGeom) -> Vec<u8> {
     let sh = g.sh;
     let mut b = vec![0u8; cw * sh];
     let top = |u: f64| {
-        105.2
-            - smooth(40.0, -8.0, u) * 9.0
-            - smooth(100.0, 150.0, u) * 4.0
+        105.2 - smooth(40.0, -8.0, u) * 9.0 - smooth(100.0, 150.0, u) * 4.0
             + (noise(u / 5.0, 3.0) - 0.5) * 2.4
             + (noise(u / 1.2, 5.0) - 0.5) * 0.9
     };
 
     for x in 0..cw {
-        let y_start = (js_round(top(g.across(x)) * K as f64) as isize + g.up as isize).max(0) as usize;
+        let y_start =
+            (js_round(top(g.across(x)) * K as f64) as isize + g.up as isize).max(0) as usize;
         for y in y_start..sh {
             b[y * cw + x] = 1;
         }
@@ -470,8 +541,8 @@ fn build_bank(g: GridGeom) -> Vec<u8> {
     }
 
     const RUSHES: &[f64] = &[
-        9.0, 18.0, 2.0, 14.0, 23.0, 3.0, 20.0, 16.0, -2.0, 27.0, 12.0, 2.0, 5.0, 14.0, -1.5,
-        128.0, 13.0, -2.0, 133.0, 10.0, 2.0,
+        9.0, 18.0, 2.0, 14.0, 23.0, 3.0, 20.0, 16.0, -2.0, 27.0, 12.0, 2.0, 5.0, 14.0, -1.5, 128.0,
+        13.0, -2.0, 133.0, 10.0, 2.0,
     ];
     for chunk in RUSHES.as_chunks::<3>().0 {
         let (tx, ty) = reed(&mut b, chunk[0], chunk[1], chunk[2], 0.6);

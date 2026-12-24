@@ -3,13 +3,17 @@ use std::f64::consts::PI;
 use crate::color::Palette;
 use crate::day::{fair_at, lamp_at, moon_at, night_at, sun_at, Body, Day};
 use crate::land::{build_land, mat, GridGeom, Land, HOUSE_X, HOUSE_Y, K, LAND, SHORE, UNITS};
-use crate::math::{clamp, fbm, js_round, lerp, noise, screen, smooth, Mulberry32};
+use crate::math::{clamp, fbm, hash, js_round, lerp, noise, screen, smooth, Mulberry32, BAYER};
 
 const SMOKE: usize = 12;
 
 const BIRDS: [f64; 10] = [70.0, 34.0, 63.0, 31.0, 59.0, 36.0, 52.0, 33.0, 47.0, 38.0];
-const WINGS_UP: [isize; 20] = [-4, -3, -3, -2, -2, -1, -1, -1, 0, 0, 1, -1, 2, -1, 3, -2, 4, -3, 0, 1];
-const WINGS_DOWN: [isize; 20] = [-4, 2, -3, 1, -2, 0, -1, 0, 0, 0, 1, 0, 2, 0, 3, 1, 4, 2, 0, 1];
+const WINGS_UP: [isize; 20] = [
+    -4, -3, -3, -2, -2, -1, -1, -1, 0, 0, 1, -1, 2, -1, 3, -2, 4, -3, 0, 1,
+];
+const WINGS_DOWN: [isize; 20] = [
+    -4, 2, -3, 1, -2, 0, -1, 0, 0, 0, 1, 0, 2, 0, 3, 1, 4, 2, 0, 1,
+];
 
 const BOAT: [&str; 6] = [
     "LL......................RR",
@@ -56,7 +60,11 @@ fn build_wide_clouds() -> Vec<Cloud> {
             let p = puffs[(r.next() * n as f64).floor() as usize];
             let an = -PI * (0.1 + r.next() * 0.8);
             let pr = p[2] * (0.28 + r.next() * 0.2);
-            puffs.push([p[0] + libm::cos(an) * p[2] * 0.8, p[1] + libm::sin(an) * p[2] * 0.8, pr]);
+            puffs.push([
+                p[0] + libm::cos(an) * p[2] * 0.8,
+                p[1] + libm::sin(an) * p[2] * 0.8,
+                pr,
+            ]);
         }
         base_clouds.push((x, y, drift, s, seed, puffs));
     }
@@ -97,7 +105,14 @@ fn build_bolt() -> Vec<(isize, isize, isize)> {
             }
         }
     };
-    line(&[67.0, 12.0, 60.0, 21.0, 58.0, 25.0, 65.0, 25.5, 58.0, 34.0, 54.0, 39.0, 61.0, 39.5, 54.0, 50.0, 49.0, 57.0], 7.0, 1.0);
+    line(
+        &[
+            67.0, 12.0, 60.0, 21.0, 58.0, 25.0, 65.0, 25.5, 58.0, 34.0, 54.0, 39.0, 61.0, 39.5,
+            54.0, 50.0, 49.0, 57.0,
+        ],
+        7.0,
+        1.0,
+    );
     line(&[57.0, 40.0, 66.0, 51.0, 64.0, 51.5, 68.0, 57.0], 3.0, 1.0);
     line(&[60.0, 22.0, 50.0, 30.0, 51.0, 31.0, 43.0, 37.0], 2.0, 1.0);
     out
@@ -140,6 +155,7 @@ pub struct FrameState {
 
 pub struct SceneEngine {
     pub geom: GridGeom,
+    ux_row: Vec<f64>,
     land: Land,
     wide_clouds: Vec<Cloud>,
     bolt_pts: Vec<(isize, isize, isize)>,
@@ -158,6 +174,7 @@ pub struct SceneEngine {
 impl SceneEngine {
     pub fn new(cells: usize, up: usize) -> Self {
         let geom = GridGeom::new(cells, up);
+        let ux_row: Vec<f64> = (0..geom.cw).map(|x| geom.across(x)).collect();
         let land = build_land(geom);
         let wide_clouds = build_wide_clouds();
         let bolt_pts = build_bolt();
@@ -165,6 +182,7 @@ impl SceneEngine {
         let total = geom.cw * geom.sh;
         Self {
             geom,
+            ux_row,
             land,
             wide_clouds,
             bolt_pts,
@@ -186,6 +204,7 @@ impl SceneEngine {
             return;
         }
         let geom = GridGeom::new(cells, up);
+        self.ux_row = (0..geom.cw).map(|x| geom.across(x)).collect();
         self.land = build_land(geom);
         let (stars, drops, rings, flakes) = build_particles(geom);
         self.stars = stars;
@@ -211,7 +230,13 @@ impl SceneEngine {
         let up = g.up;
         let x0_g = g.x0;
 
-        let FrameState { h, t, rain_t, flash, bolt } = state;
+        let FrameState {
+            h,
+            t,
+            rain_t,
+            flash,
+            bolt,
+        } = state;
         let cap_h = day.solar(h);
         let [top, horizon, curve, gain, lift, haze, glow, halo, cloud, mist_tone, glitter] = p.tone;
         let lv = day.levels(h);
@@ -296,7 +321,11 @@ impl SceneEngine {
                             if night > 0.02 {
                                 let bp = (ux * 0.62 + uy * 1.1 - 78.0) / 13.0;
                                 let band = libm::exp(-(bp * bp));
-                                o += band * (fbm(ux / 7.0, uy / 5.0) - 0.28) * 1.15 * night * (1.0 - v * 0.6);
+                                o += band
+                                    * (fbm(ux / 7.0, uy / 5.0) - 0.28)
+                                    * 1.15
+                                    * night
+                                    * (1.0 - v * 0.6);
                                 if moon.up {
                                     let dx = ux - moon.x;
                                     let dy = uy - moon.y;
@@ -330,7 +359,11 @@ impl SceneEngine {
                             if white > 0.0 {
                                 o += white * (0.75 + n * 0.45);
                             }
-                            o = lerp(o, lerp(sky, horizon, 0.4), haze * (0.45 + 0.55 * smooth(34.0, 68.0, uy)));
+                            o = lerp(
+                                o,
+                                lerp(sky, horizon, 0.4),
+                                haze * (0.45 + 0.55 * smooth(34.0, 68.0, uy)),
+                            );
                         } else if m == mat::MID {
                             o = (b + n * lx * 0.5 * lit) * gain * low + lift * 0.7;
                             o = lerp(o, horizon * 0.8, haze * 0.34);
@@ -345,13 +378,14 @@ impl SceneEngine {
                         } else if m == mat::TREE {
                             o = b + n * lx * 0.55 * lit + (lit - 0.6) * 0.12;
                             if white > 0.0 {
-                                o += white * if b > 0.4 {
-                                    1.9
-                                } else if b > 0.27 {
-                                    0.5
-                                } else {
-                                    0.0
-                                };
+                                o += white
+                                    * if b > 0.4 {
+                                        1.9
+                                    } else if b > 0.27 {
+                                        0.5
+                                    } else {
+                                        0.0
+                                    };
                             }
                         } else if m == mat::WALL {
                             o = lerp(b - lx.max(0.0) * 0.6 * lit - sto * 0.35, 1.0, dim);
@@ -376,15 +410,21 @@ impl SceneEngine {
                             } else {
                                 0.3
                             };
-                            let drifts = 0.72 + 0.5 * fbm((ux + (day.from + h) * 5.0) / 16.0, uy / 5.0);
-                            o = lerp(o, mist_tone, clamp(murk * deep * drifts * smooth(18.0, 46.0, uy), 0.0, 0.92));
+                            let drifts =
+                                0.72 + 0.5 * fbm((ux + (day.from + h) * 5.0) / 16.0, uy / 5.0);
+                            o = lerp(
+                                o,
+                                mist_tone,
+                                clamp(murk * deep * drifts * smooth(18.0, 46.0, uy), 0.0, 0.92),
+                            );
                         }
                         if flash > 0.0 {
-                            o += flash * if m == mat::SKY {
-                                0.9
-                            } else {
-                                0.35 + (-n).max(0.0) * 0.9
-                            };
+                            o += flash
+                                * if m == mat::SKY {
+                                    0.9
+                                } else {
+                                    0.35 + (-n).max(0.0) * 0.9
+                                };
                         }
                         self.tone[i] = o as f32;
                     }
@@ -395,13 +435,16 @@ impl SceneEngine {
                     let top_lit = lerp(cloud, cloud - 0.9, sto);
                     for c in &self.wide_clouds {
                         let ox = c.x + (h - 13.0) * c.drift;
-                        let x0 = (x0_g + ((ox - 25.0 * c.s) * K as f64).floor() as isize).max(0) as usize;
-                        let x1 = (x0_g + ((ox + 25.0 * c.s) * K as f64).ceil() as isize).min(cw as isize - 1);
+                        let x0 = (x0_g + ((ox - 25.0 * c.s) * K as f64).floor() as isize).max(0)
+                            as usize;
+                        let x1 = (x0_g + ((ox + 25.0 * c.s) * K as f64).ceil() as isize)
+                            .min(cw as isize - 1);
                         if x1 < 0 || x0 as isize > x1 {
                             continue;
                         }
                         let x1 = x1 as usize;
-                        let y0 = (((c.y - 18.0 * c.s) * K as f64).floor() as isize + up as isize).max(0) as usize;
+                        let y0 = (((c.y - 18.0 * c.s) * K as f64).floor() as isize + up as isize)
+                            .max(0) as usize;
                         let y1 = (js_round(c.y * K as f64) as usize + up).min(water - 1);
                         for y in y0..=y1 {
                             let ly = g.down(y) - c.y;
@@ -426,12 +469,16 @@ impl SceneEngine {
                                 if best <= 0.0 {
                                     continue;
                                 }
-                                if fair * (0.35 + (best * 2.2).min(1.0)) < screen(x as i32 + 5, y as i32 + 3) {
+                                if fair * (0.35 + (best * 2.2).min(1.0))
+                                    < screen(x as i32 + 5, y as i32 + 3)
+                                {
                                     continue;
                                 }
                                 let under = smooth(-5.0 * c.s, 0.5, ly) * lerp(0.95, 0.35, sto);
                                 let wisp = (fbm(px / 2.6 + c.seed as f64, ly / 1.5) - 0.5) * 0.7;
-                                self.tone[i] = (clamp(top_lit + shade * 0.75 + wisp - under, 0.0, 3.1) + flash * 0.6) as f32;
+                                self.tone[i] =
+                                    (clamp(top_lit + shade * 0.75 + wisp - under, 0.0, 3.1)
+                                        + flash * 0.6) as f32;
                             }
                         }
                     }
@@ -488,7 +535,9 @@ impl SceneEngine {
                                 }
                                 let uy = g.down(y);
                                 let roll = fbm((ux + drift) / 10.0, uy / 4.0 + (k * 5) as f64);
-                                let mut o = dark + (roll - 0.45) * 0.75 + smooth(9.0, 0.0, bottom - uy) * 0.62;
+                                let mut o = dark
+                                    + (roll - 0.45) * 0.75
+                                    + smooth(9.0, 0.0, bottom - uy) * 0.62;
                                 o += flash * (0.5 + roll * 0.9);
                                 self.tone[i] = lerp(self.tone[i] as f64, o, s_blend) as f32;
                             }
@@ -505,10 +554,13 @@ impl SceneEngine {
                                 if mat_buf[i] != mat::SKY {
                                     continue;
                                 }
-                                let q = libm::sin((g.across(x) + uy * 0.5 + (day.from + h) * 9.0) / 8.5);
+                                let q = libm::sin(
+                                    (g.across(x) + uy * 0.5 + (day.from + h) * 9.0) / 8.5,
+                                );
                                 if q > 0.1 {
                                     let cur = self.tone[i] as f64;
-                                    self.tone[i] = (cur + (1.95 - cur).min((q - 0.1) * 0.6) * rain) as f32;
+                                    self.tone[i] =
+                                        (cur + (1.95 - cur).min((q - 0.1) * 0.6) * rain) as f32;
                                 }
                             }
                         }
@@ -550,8 +602,22 @@ impl SceneEngine {
                     let arm: isize = if s.m < 0.04 { 2 } else { 1 };
                     for a in 1..=arm {
                         for q in 0..4 {
-                            let sx = s.x as isize + if q == 0 { a } else if q == 1 { -a } else { 0 };
-                            let sy = s.y as isize + if q == 2 { a } else if q == 3 { -a } else { 0 };
+                            let sx = s.x as isize
+                                + if q == 0 {
+                                    a
+                                } else if q == 1 {
+                                    -a
+                                } else {
+                                    0
+                                };
+                            let sy = s.y as isize
+                                + if q == 2 {
+                                    a
+                                } else if q == 3 {
+                                    -a
+                                } else {
+                                    0
+                                };
                             if sx < 0 || sx >= cw as isize || sy < 0 || sy >= sh as isize {
                                 continue;
                             }
@@ -572,7 +638,10 @@ impl SceneEngine {
                 for n in 0..(BIRDS.len() / 2) {
                     let bx = (BIRDS[n * 2] + t * 16.25).rem_euclid(156.0) - 9.0;
                     let px = x0_g + (bx * K as f64).floor() as isize;
-                    let py = js_round((BIRDS[n * 2 + 1] + libm::sin(t * 2.618 + n as f64) * 1.2) * K as f64) as isize + up as isize;
+                    let py = js_round(
+                        (BIRDS[n * 2 + 1] + libm::sin(t * 2.618 + n as f64) * 1.2) * K as f64,
+                    ) as isize
+                        + up as isize;
                     let wings = if ((t * 6.0 + n as f64 * 1.7).floor() as i64).rem_euclid(4) < 2 {
                         &WINGS_UP
                     } else {
@@ -597,8 +666,13 @@ impl SceneEngine {
                 for n in 0..SMOKE {
                     let a = (n as f64 / SMOKE as f64 + t / 2.4).rem_euclid(1.0);
                     let px = x0_g as f64
-                        + (HOUSE_X as f64 + 16.2 + libm::sin(a * 5.0 + n as f64) * (0.6 + a * 1.5) + a * (7.0 + wind * 14.0)) * K as f64;
-                    let py = (HOUSE_Y as f64 - 0.6 - a * 17.0 * (1.0 - wind * 0.55)) * K as f64 + up as f64;
+                        + (HOUSE_X as f64
+                            + 16.2
+                            + libm::sin(a * 5.0 + n as f64) * (0.6 + a * 1.5)
+                            + a * (7.0 + wind * 14.0))
+                            * K as f64;
+                    let py = (HOUSE_Y as f64 - 0.6 - a * 17.0 * (1.0 - wind * 0.55)) * K as f64
+                        + up as f64;
                     let rad = (0.5 + a * 2.5) * K as f64;
                     let rx0 = (px - rad).floor().max(0.0) as usize;
                     let rx1 = (px + rad).floor().min((cw - 1) as f64) as isize;
@@ -620,7 +694,8 @@ impl SceneEngine {
                             }
                             let i = row_off + x;
                             if mat_buf[i] < mat::WALL {
-                                self.tone[i] = (self.tone[i] as f64 + (1.0 - a) * 0.6 * smoke) as f32;
+                                self.tone[i] =
+                                    (self.tone[i] as f64 + (1.0 - a) * 0.6 * smoke) as f32;
                             }
                         }
                     }
@@ -644,12 +719,13 @@ impl SceneEngine {
                         let above = libm::exp(-(ap * ap)) * 0.5;
                         let nv = 0.55 + 0.6 * fbm((ux + (day.from + h) * 5.0) / 12.0, uy / 2.5);
                         let lie = (shore + above * smooth(90.0, 40.0, ux)) * nv * mist;
-                        self.tone[i] = lerp(self.tone[i] as f64, mist_tone, clamp(lie, 0.0, 0.9)) as f32;
+                        self.tone[i] =
+                            lerp(self.tone[i] as f64, mist_tone, clamp(lie, 0.0, 0.9)) as f32;
                     }
                 }
             }
 
-            // Lake reflections & glints
+            // Lake reflections & glints (row-invariant hoisting + horizontal hash cache, 0-byte identical).
             let by_sun = sun.up && daylight > 0.3;
             let light_x = if by_sun { sun.x } else { moon.x };
             let light_k = if by_sun {
@@ -661,48 +737,89 @@ impl SceneEngine {
             };
             let lake_h = (sh - water) as f64;
             let row_shift = ((t * 2.5 + 1e-6).floor() as i64).rem_euclid(24) as f64;
+            let t_5235 = t * 5.235;
+            let t_2618 = t * 2.618;
+            let rain_damp = 1.0 - rain * 0.7;
+            let glint_hi = 0.76 - wind * 0.1;
+            let flash_lake = flash * 0.5;
+            let night_dim = lerp(1.0, 0.6, night);
+            let ux_row = &self.ux_row;
             for y in water..sh {
                 let n = (y - water) as f64;
                 let d = n / K as f64;
                 let u = n / lake_h;
-                let amp = (0.4 + d * 0.085) * (1.0 + wind * 0.9);
+                let amp_k = (0.4 + d * 0.085) * (1.0 + wind * 0.9) * K as f64;
                 let row = n + row_shift;
-                let wob = libm::sin(d * 1.15 + t * 5.235) * 0.6
-                    + libm::sin(d * 0.47 - t * 2.618 + 1.0) * 0.9
-                    + libm::sin(n * 1.9 + t * 5.235) * 0.45;
-                let sy = clamp(water as f64 - 1.0 - js_round(n * 1.55), 0.0, (water - 1) as f64) as usize;
+                let row_37 = row * 3.7;
+                let wob = libm::sin(d * 1.15 + t_5235) * 0.6
+                    + libm::sin(d * 0.47 - t_2618 + 1.0) * 0.9
+                    + libm::sin(n * 1.9 + t_5235) * 0.45;
+                let sy = clamp(
+                    water as f64 - 1.0 - js_round(n * 1.55),
+                    0.0,
+                    (water - 1) as f64,
+                ) as usize;
                 let sy_off = sy * cw;
                 let row_off = y * cw;
-                for x in 0..cw {
+                let water_t = lerp(horizon, top, u);
+                let water_k = 0.16 + u * 0.14;
+                let water_sub = 0.22 + u * 0.2;
+                let glint_scale = 5.0 + u * 4.0;
+                let ny = n * (0.8 - u * 0.35);
+                let yi = ny.floor() as i32;
+                let vy = smooth(0.0, 1.0, ny - yi as f64);
+                let d_chop1 = d * 0.9 + t_2618;
+                let d_chop2 = -d * 0.6 - t_5235;
+                let d_glint = d * 2.1 + t_2618;
+                let wob_light = wob * 1.2;
+                let light_denom = 2.2 + d * 0.4;
+                let band_freq = n * (1.9 - u * 0.5) - t_5235;
+                let mut cached_xi = i32::MIN;
+                let (mut h00, mut h10, mut h01, mut h11) = (0.0, 0.0, 0.0, 0.0);
+                for (x, &ux) in ux_row.iter().enumerate().take(cw) {
                     let i = row_off + x;
                     if mat_buf[i] != mat::WATER {
-                        self.tone[i] = (base[i] as f64 * lerp(1.0, 0.6, night)) as f32;
+                        self.tone[i] = (base[i] as f64 * night_dim) as f32;
                         continue;
                     }
-                    let ux = g.across(x);
-                    let chop = libm::sin(ux * 0.33 + d * 0.9 + t * 2.618) * 0.5
-                        + libm::sin(ux * 0.17 - d * 0.6 - t * 5.235) * 0.5;
-                    let sx = clamp(js_round(x as f64 + (wob + chop * 0.9) * amp * K as f64), 0.0, (cw - 1) as f64) as usize;
+                    let chop =
+                        (ux * 0.33 + d_chop1).sin() * 0.5 + (ux * 0.17 + d_chop2).sin() * 0.5;
+                    let sx = clamp(
+                        js_round(x as f64 + (wob + chop * 0.9) * amp_k),
+                        0.0,
+                        (cw - 1) as f64,
+                    ) as usize;
                     let mut o = self.tone[sy_off + sx] as f64;
-                    o = lerp(o, lerp(horizon, top, u), 0.16 + u * 0.14) - 0.22 - u * 0.2;
-                    let glint = noise(ux / (5.0 + u * 4.0) + row * 3.7, n * (0.8 - u * 0.35))
-                        + libm::sin(d * 2.1 + ux * 0.05 + t * 2.618) * 0.12;
-                    if glint > 0.76 - wind * 0.1 {
-                        o += 0.42 * (1.0 - rain * 0.7);
+                    o = lerp(o, water_t, water_k) - water_sub;
+                    // Horizontal hash cache: `xi` stays unchanged for ~16 consecutive pixels in `x`.
+                    let nx = ux / glint_scale + row_37;
+                    let xi = nx.floor() as i32;
+                    if xi != cached_xi {
+                        cached_xi = xi;
+                        h00 = hash(xi, yi);
+                        h10 = hash(xi + 1, yi);
+                        h01 = hash(xi, yi + 1);
+                        h11 = hash(xi + 1, yi + 1);
+                    }
+                    let hu = smooth(0.0, 1.0, nx - xi as f64);
+                    let glint = lerp(lerp(h00, h10, hu), lerp(h01, h11, hu), vy)
+                        + (d_glint + ux * 0.05).sin() * 0.12;
+                    if glint > glint_hi {
+                        o += 0.42 * rain_damp;
                     } else if glint < 0.2 {
-                        o -= 0.27 * (1.0 - rain * 0.7);
+                        o -= 0.27 * rain_damp;
                     }
                     if light_k > 0.02 {
-                        let dx = (ux - light_x + wob * 1.2).abs() / (2.2 + d * 0.4);
+                        let dx = (ux - light_x + wob_light).abs() / light_denom;
                         if dx < 1.5 {
-                            let band = libm::sin(n * (1.9 - u * 0.5) - t * 5.235 + libm::sin(ux * 0.8 + d) * 1.2);
+                            let band = (band_freq + (ux * 0.8 + d).sin() * 1.2).sin();
                             let kk = (1.35 - dx) * light_k;
                             if (band * 0.5 + 0.5) * kk > 0.36 {
                                 o = o.max(2.1 + kk * 1.1);
                             }
                         }
                     }
-                    self.tone[i] = (o + flash * 0.5) as f32;
+                    self.tone[i] = (o + flash_lake) as f32;
                 }
             }
 
@@ -738,7 +855,8 @@ impl SceneEngine {
                 }
                 if a < 0.2 {
                     let x = js_round(clamp(cx * K as f64, 1.0, (cw - 2) as f64)) as usize;
-                    let y = js_round(p.y * K as f64) as isize + up as isize - if a < 0.1 { 4 } else { 2 };
+                    let y = js_round(p.y * K as f64) as isize + up as isize
+                        - if a < 0.1 { 4 } else { 2 };
                     if y >= 0 && (y + 1) < sh as isize {
                         let y = y as usize;
                         self.tone[y * cw + x] = 3.0;
@@ -753,7 +871,13 @@ impl SceneEngine {
         }
 
         // Rowing boat
-        let by = water + 8 * K + if rain.max(wind) > 0.4 && libm::sin(t * 5.235) > 0.0 { 1 } else { 0 };
+        let by = water
+            + 8 * K
+            + if rain.max(wind) > 0.4 && libm::sin(t * 5.235) > 0.0 {
+                1
+            } else {
+                0
+            };
         let bx = x0_g + (51 * K) as isize;
         let wood = lerp(2.9, 1.5, night.max(sto * 0.6)) as f32;
         let lr = lerp(2.6, 1.3, night) as f32;
@@ -776,7 +900,8 @@ impl SceneEngine {
         }
         for j in 0..3usize {
             for k in (4 + j)..(22 - j) {
-                let sway = js_round(libm::sin(t * 5.235 + k as f64 * 0.5 + j as f64) * 1.2) as isize;
+                let sway =
+                    js_round(libm::sin(t * 5.235 + k as f64 * 0.5 + j as f64) * 1.2) as isize;
                 let x = bx + k as isize + sway;
                 let y = by + 6 + j;
                 if (j < 2 || k % 3 != 0) && x >= 0 && x < cw as isize && y < sh {
@@ -786,25 +911,36 @@ impl SceneEngine {
             }
         }
 
-        // Tone → 4-ink ordered dither
+        // Tone → 4-ink ordered dither (row-hoisted Bayer lookup).
+        let snow_ink: u8 = if night > 0.5 { 2 } else { 3 };
+        let settled_9 = settled * 0.9;
         for y in 0..sh {
             let row_off = y * cw;
+            let bayer_row = &BAYER[(y & 7) * 8..(y & 7) * 8 + 8];
             for x in 0..cw {
                 let i = row_off + x;
                 if bank[i] != 0 {
-                    let open = settled > 0.0 && y > 0 && bank[i - cw] == 0;
-                    self.idx[i] = if open && settled * 0.9 > screen(x as i32, y as i32) {
-                        if night > 0.5 { 2 } else { 3 }
+                    if settled > 0.0
+                        && y > 0
+                        && bank[i - cw] == 0
+                        && settled_9 > bayer_row[x & 7] as f64
+                    {
+                        self.idx[i] = snow_ink;
                     } else {
-                        0
-                    };
+                        self.idx[i] = 0;
+                    }
                     continue;
                 }
                 let v = clamp(self.tone[i] as f64, 0.0, 3.0);
-                let f = v.floor();
-                let fr = clamp((v - f - 0.06) / 0.88, 0.0, 1.0);
-                let bump = if fr > screen(x as i32, y as i32) { 1u8 } else { 0u8 };
-                self.idx[i] = (f as u8 + bump).min(3);
+                // Safe fast truncation: `v` is clamped to `[0.0, 3.0]`, so `v.floor() as u8 == v as u8`.
+                let f = v as u8;
+                let fr = clamp((v - f as f64 - 0.06) / 0.88, 0.0, 1.0);
+                let bump = if fr > bayer_row[x & 7] as f64 {
+                    1u8
+                } else {
+                    0u8
+                };
+                self.idx[i] = (f + bump).min(3);
             }
         }
 
@@ -841,7 +977,9 @@ impl SceneEngine {
             let count = js_round(self.flakes.len() as f64 * snow) as usize;
             for p in &self.flakes[..count.min(self.flakes.len())] {
                 let y = (p.y + t * p.v).rem_euclid(sh as f64).floor() as isize;
-                let x = js_round((p.x + libm::sin(t * 1.3 + p.sway) * 5.0 + cw as f64).rem_euclid(cw as f64)) as isize;
+                let x = js_round(
+                    (p.x + libm::sin(t * 1.3 + p.sway) * 5.0 + cw as f64).rem_euclid(cw as f64),
+                ) as isize;
                 if y < clear_top(x) {
                     continue;
                 }
@@ -860,7 +998,8 @@ impl SceneEngine {
                         let yy = y + j as isize;
                         let xx = x + k as isize;
                         if yy >= 0 && yy < sh as isize - 1 && xx >= 0 && xx < cw as isize {
-                            self.idx[yy as usize * cw + xx as usize] = if size == 1 { 2 } else { 3 };
+                            self.idx[yy as usize * cw + xx as usize] =
+                                if size == 1 { 2 } else { 3 };
                         }
                     }
                 }
@@ -934,7 +1073,13 @@ fn build_particles(g: GridGeom) -> (Vec<Star>, Vec<Drop>, Vec<Ring>, Vec<Flake>)
         #[allow(clippy::approx_constant)]
         let sway = r.next() * 6.28; // Verbatim constant from scene.js for 0-byte parity.
         let size = r.next();
-        flakes.push(Flake { x, y, v, sway, size });
+        flakes.push(Flake {
+            x,
+            y,
+            v,
+            sway,
+            size,
+        });
     }
 
     (stars, drops, rings, flakes)

@@ -444,6 +444,10 @@ pub fn pixel_icon_bgra(name: &str, night: bool) -> [u8; GRID * GRID * 4] {
 
 /// Exact port of `src/ui/pixel-icons.js:pixelIconSize`.
 pub fn pixel_icon_size(dpr: f64) -> f64 {
-    let ratio = if dpr.is_finite() && dpr > 0.0 { dpr } else { 1.0 };
+    let ratio = if dpr.is_finite() && dpr > 0.0 {
+        dpr
+    } else {
+        1.0
+    };
     (GRID as f64 * js_round((24.0 * ratio) / GRID as f64).max(1.0)) / ratio
 }

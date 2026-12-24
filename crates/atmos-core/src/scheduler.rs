@@ -4,8 +4,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde_json::Value;
 
 use crate::conditions::condition;
-use crate::forecast::{day_at, forecast_from, forecast_url, places_from, search_url, Forecast, Place};
-use crate::settings::{kept_for, place_for, places_of, ForecastEntry, HereLocation, SavedState, HERE};
+use crate::forecast::{
+    day_at, forecast_from, forecast_url, places_from, search_url, Forecast, Place,
+};
+use crate::settings::{
+    kept_for, place_for, places_of, ForecastEntry, HereLocation, SavedState, HERE,
+};
 use crate::units::{temperature, units_of};
 
 pub const FRESH_MS: f64 = 15.0 * 60_000.0;
@@ -80,12 +84,25 @@ pub fn forecast_line(forecast: &Forecast, state: &SavedState, locale: &str, now:
     let range = match day_at(&forecast.daily, now) {
         Some(today) => format!(
             " · H {} L {}",
-            temperature(forecast.daily.max.get(today).copied().flatten(), units, false),
-            temperature(forecast.daily.min.get(today).copied().flatten(), units, false),
+            temperature(
+                forecast.daily.max.get(today).copied().flatten(),
+                units,
+                false
+            ),
+            temperature(
+                forecast.daily.min.get(today).copied().flatten(),
+                units,
+                false
+            ),
         ),
         None => String::new(),
     };
-    format!("{} {}{}", temperature(Some(c.temperature), units, false), cond.text, range)
+    format!(
+        "{} {}{}",
+        temperature(Some(c.temperature), units, false),
+        cond.text,
+        range
+    )
 }
 
 #[derive(Default)]
@@ -231,8 +248,12 @@ impl Scheduler {
             }
         }
         match fetch_forecast(place.lat, place.lon) {
-            Ok(fc) => Some(self.record_success(&place.key, place.lat, place.lon, place.name, fc, now)),
-            Err(err) => Some(self.record_failure(&place.key, place.lat, place.lon, place.name, kept, err, now)),
+            Ok(fc) => {
+                Some(self.record_success(&place.key, place.lat, place.lon, place.name, fc, now))
+            }
+            Err(err) => Some(
+                self.record_failure(&place.key, place.lat, place.lon, place.name, kept, err, now),
+            ),
         }
     }
 }

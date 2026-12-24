@@ -108,12 +108,13 @@ impl Painter {
                     for x in 0..cw {
                         let dx = (x as f64 - lx) * narrow;
                         let dist = (dx * dx + dy * dy).sqrt();
-                        self.front[row_off + x] =
-                            if reach - dist / denom > screen((x >> 1) as i32, (y >> 1) as i32) * 0.4 {
-                                1
-                            } else {
-                                0
-                            };
+                        self.front[row_off + x] = if reach - dist / denom
+                            > screen((x >> 1) as i32, (y >> 1) as i32) * 0.4
+                        {
+                            1
+                        } else {
+                            0
+                        };
                     }
                 }
             }

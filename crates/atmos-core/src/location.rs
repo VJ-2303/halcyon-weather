@@ -35,7 +35,11 @@ fn geoclue_query() -> Option<HereLocation> {
         client_path.as_str(),
         Some("org.freedesktop.DBus.Properties"),
         "Set",
-        &("org.freedesktop.GeoClue2.Client", "DesktopId", zbus::zvariant::Value::from("atmos-weather")),
+        &(
+            "org.freedesktop.GeoClue2.Client",
+            "DesktopId",
+            zbus::zvariant::Value::from("atmos-weather"),
+        ),
     );
     let _ = conn.call_method(
         Some("org.freedesktop.GeoClue2"),

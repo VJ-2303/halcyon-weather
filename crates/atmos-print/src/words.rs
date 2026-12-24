@@ -44,36 +44,30 @@ pub fn condition_label(day: &Day, hour: f64, clock: u8) -> String {
     let i = spec.intensity.unwrap_or(0.75);
     match condition {
         "storm" => "Thunderstorm".to_string(),
-        "rain" => {
-            if i < 0.45 {
-                "Light rain"
-            } else if i > 0.85 {
-                "Heavy rain"
-            } else {
-                "Rain"
-            }
-            .to_string()
+        "rain" => if i < 0.45 {
+            "Light rain"
+        } else if i > 0.85 {
+            "Heavy rain"
+        } else {
+            "Rain"
         }
-        "snow" => {
-            if i < 0.45 {
-                "Light snow"
-            } else if i > 0.85 {
-                "Heavy snow"
-            } else {
-                "Snow"
-            }
-            .to_string()
+        .to_string(),
+        "snow" => if i < 0.45 {
+            "Light snow"
+        } else if i > 0.85 {
+            "Heavy snow"
+        } else {
+            "Snow"
         }
-        "fog" => {
-            if h_idx > 3 && h_idx < 10 {
-                "Morning mist"
-            } else if i < 0.5 {
-                "Mist"
-            } else {
-                "Fog"
-            }
-            .to_string()
+        .to_string(),
+        "fog" => if h_idx > 3 && h_idx < 10 {
+            "Morning mist"
+        } else if i < 0.5 {
+            "Mist"
+        } else {
+            "Fog"
         }
+        .to_string(),
         "cloudy" => "Cloudy".to_string(),
         "wind" => "Windy".to_string(),
         _ => {

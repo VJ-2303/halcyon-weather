@@ -64,7 +64,10 @@ fn home_shown_and_kept_match_js() {
     assert_eq!(resolved_home.sub, "Your location");
     assert!(resolved_home.here);
 
-    assert_eq!(place_for("om2267057", &state, Some(&here)).unwrap().name, "Lisbon");
+    assert_eq!(
+        place_for("om2267057", &state, Some(&here)).unwrap().name,
+        "Lisbon"
+    );
     assert!(place_for("gone", &state, Some(&here)).is_none());
     assert_eq!(shown_key(&state, Some(&here)).as_deref(), Some("om2267057"));
 

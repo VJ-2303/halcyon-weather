@@ -8,15 +8,29 @@ use atmos_core::units::{day_name, region_units, temperature, units_of, ClockForm
 
 const T0: f64 = 1_792_886_400.0; // Date.UTC(2026, 9, 25, 0, 0) / 1000
 
-fn sample_answer(bad_hour5: bool, custom_current: Option<serde_json::Value>, custom_tz: Option<&str>) -> serde_json::Value {
+fn sample_answer(
+    bad_hour5: bool,
+    custom_current: Option<serde_json::Value>,
+    custom_tz: Option<&str>,
+) -> serde_json::Value {
     let h_times: Vec<f64> = (0..96).map(|i| T0 + (i as f64) * 3600.0).collect();
     let h_temps: Vec<serde_json::Value> = (0..96)
-        .map(|i| if bad_hour5 && i == 5 { json!("hot") } else { json!(10) })
+        .map(|i| {
+            if bad_hour5 && i == 5 {
+                json!("hot")
+            } else {
+                json!(10)
+            }
+        })
         .collect();
     let h_codes: Vec<i32> = vec![1; 96];
     let d_times: Vec<f64> = (0..4).map(|d| T0 + (d as f64) * 86400.0).collect();
-    let d_sunrise: Vec<f64> = (0..4).map(|d| T0 + (d as f64) * 86400.0 + 6.7 * 3600.0).collect();
-    let d_sunset: Vec<f64> = (0..4).map(|d| T0 + (d as f64) * 86400.0 + 16.8 * 3600.0).collect();
+    let d_sunrise: Vec<f64> = (0..4)
+        .map(|d| T0 + (d as f64) * 86400.0 + 6.7 * 3600.0)
+        .collect();
+    let d_sunset: Vec<f64> = (0..4)
+        .map(|d| T0 + (d as f64) * 86400.0 + 16.8 * 3600.0)
+        .collect();
     let current = custom_current.unwrap_or_else(|| {
         json!({
             "time": T0 + 24.0 * 3600.0 + 10.0 * 3600.0,
@@ -48,9 +62,27 @@ fn sample_answer(bad_hour5: bool, custom_current: Option<serde_json::Value>, cus
 
 #[test]
 fn conditions_match_js() {
-    assert_eq!(condition(0, true), Condition { text: "Clear", icon: "clear" });
-    assert_eq!(condition(0, false), Condition { text: "Clear", icon: "clear-night" });
-    assert_eq!(condition(2, false), Condition { text: "Partly cloudy", icon: "partly-night" });
+    assert_eq!(
+        condition(0, true),
+        Condition {
+            text: "Clear",
+            icon: "clear"
+        }
+    );
+    assert_eq!(
+        condition(0, false),
+        Condition {
+            text: "Clear",
+            icon: "clear-night"
+        }
+    );
+    assert_eq!(
+        condition(2, false),
+        Condition {
+            text: "Partly cloudy",
+            icon: "partly-night"
+        }
+    );
     assert_eq!(condition(80, false).icon, "showers-night");
     assert_eq!(condition(3, true).icon, "overcast");
     assert_eq!(condition(73, true).text, "Snow");
@@ -84,17 +116,43 @@ fn open_meteo_urls_and_parsing_match_js() {
     assert!(fc.current.is_day);
     assert_eq!(fc.hourly.time[0], T0 * 1000.0);
     assert_eq!(fc.hourly.temperature[5], None);
-    assert_eq!(fc.daily.sunrise[1], Some((T0 + 86400.0 + 6.7 * 3600.0) * 1000.0));
+    assert_eq!(
+        fc.daily.sunrise[1],
+        Some((T0 + 86400.0 + 6.7 * 3600.0) * 1000.0)
+    );
     assert_eq!(fc.timezone.as_deref(), Some("Europe/London"));
 
     // Invalid timezone rejected
-    assert_eq!(forecast_from(&sample_answer(false, None, Some("x<script>"))).unwrap().timezone, None);
+    assert_eq!(
+        forecast_from(&sample_answer(false, None, Some("x<script>")))
+            .unwrap()
+            .timezone,
+        None
+    );
     // Missing fields rejected
     assert!(forecast_from(&json!({})).is_none());
     assert!(forecast_from(&sample_answer(false, Some(json!({"time": 1})), None)).is_none());
     // is_day null/missing defaults to true (JS `isDay !== 0`)
-    assert!(forecast_from(&sample_answer(false, Some(json!({"time": 1, "temperature_2m": 5})), None)).unwrap().current.is_day);
-    assert!(!forecast_from(&sample_answer(false, Some(json!({"time": 1, "temperature_2m": 5, "is_day": 0})), None)).unwrap().current.is_day);
+    assert!(
+        forecast_from(&sample_answer(
+            false,
+            Some(json!({"time": 1, "temperature_2m": 5})),
+            None
+        ))
+        .unwrap()
+        .current
+        .is_day
+    );
+    assert!(
+        !forecast_from(&sample_answer(
+            false,
+            Some(json!({"time": 1, "temperature_2m": 5, "is_day": 0})),
+            None
+        ))
+        .unwrap()
+        .current
+        .is_day
+    );
 
     let now_ms = (T0 + 24.0 * 3600.0 + 10.5 * 3600.0) * 1000.0;
     assert_eq!(hour_at(&fc.hourly, now_ms), Some(34));
@@ -118,8 +176,24 @@ fn open_meteo_urls_and_parsing_match_js() {
         ]
     }));
     assert_eq!(places.len(), 2);
-    assert_eq!((places[0].id.as_str(), places[0].name.as_str(), places[0].sub.as_str(), places[0].country.as_str()), ("om2267057", "Lisbon", "Lisbon, Portugal", "PT"));
-    assert_eq!((places[1].id.as_str(), places[1].name.as_str(), places[1].sub.as_str(), places[1].country.as_str()), ("at1.000,2.000", "No id", "", ""));
+    assert_eq!(
+        (
+            places[0].id.as_str(),
+            places[0].name.as_str(),
+            places[0].sub.as_str(),
+            places[0].country.as_str()
+        ),
+        ("om2267057", "Lisbon", "Lisbon, Portugal", "PT")
+    );
+    assert_eq!(
+        (
+            places[1].id.as_str(),
+            places[1].name.as_str(),
+            places[1].sub.as_str(),
+            places[1].country.as_str()
+        ),
+        ("at1.000,2.000", "No id", "", "")
+    );
 }
 
 #[test]
@@ -137,9 +211,15 @@ fn units_and_day_names_match_js() {
     assert_eq!(temperature(Some(20.0), us, false), "68°");
     assert_eq!(temperature(Some(20.0), us, true), "68°F");
     assert_eq!(temperature(None, metric, false), "–");
-    assert_eq!(day_name(2, 1, T0 * 1000.0, Some("Europe/London")), "Tomorrow");
+    assert_eq!(
+        day_name(2, 1, T0 * 1000.0, Some("Europe/London")),
+        "Tomorrow"
+    );
     assert_eq!(day_name(1, 1, T0 * 1000.0, Some("Europe/London")), "Today");
-    assert_eq!(day_name(0, 1, T0 * 1000.0, Some("Europe/London")), "Yesterday");
+    assert_eq!(
+        day_name(0, 1, T0 * 1000.0, Some("Europe/London")),
+        "Yesterday"
+    );
 }
 
 #[test]
@@ -158,7 +238,15 @@ fn scheduler_backoff_and_stale_retention() {
     assert!(!same_place(&kept, 51.51, -0.13));
 
     // Stale forecast preserved when refresh fails for same place
-    let failed = sched.record_failure("om1", 51.5, -0.13, "London".into(), Some(&kept), "Can’t reach Open-Meteo".into(), 2000.0);
+    let failed = sched.record_failure(
+        "om1",
+        51.5,
+        -0.13,
+        "London".into(),
+        Some(&kept),
+        "Can’t reach Open-Meteo".into(),
+        2000.0,
+    );
     assert!(failed.forecast.is_some());
     assert_eq!(failed.error.as_deref(), Some("Can’t reach Open-Meteo"));
     assert_eq!(sched.failures_for("om1"), 1);
@@ -169,13 +257,25 @@ fn scheduler_backoff_and_stale_retention() {
     assert_eq!(retry_delay_ms(9), 1_800_000.0);
 
     // Different coordinates clear stale forecast
-    let moved = sched.record_failure("here", 40.0, -74.0, "Here".into(), Some(&kept), "Err".into(), 3000.0);
+    let moved = sched.record_failure(
+        "here",
+        40.0,
+        -74.0,
+        "Here".into(),
+        Some(&kept),
+        "Err".into(),
+        3000.0,
+    );
     assert!(moved.forecast.is_none());
 
     // Prune drops removed places
     let mut map = std::collections::BTreeMap::new();
     map.insert("gone".to_string(), kept);
-    let here = HereLocation { lat: 51.5, lon: -0.13, label: Some("London".into()) };
+    let here = HereLocation {
+        lat: 51.5,
+        lon: -0.13,
+        label: Some("London".into()),
+    };
     assert!(sched.prune(&SavedState::default(), Some(&here), &mut map));
     assert!(map.is_empty());
 }

@@ -47,11 +47,8 @@ pub struct SavedState {
     pub units: Option<Value>,
 }
 
-fn clean_setting_text(value: Option<&Value>, max: usize) -> String {
-    let Some(s) = value.and_then(Value::as_str) else {
-        return String::new();
-    };
-    s.chars()
+fn sanitize_field(raw: &str, max: usize) -> String {
+    raw.chars()
         .map(|c| if is_control_or_format(c) { ' ' } else { c })
         .collect::<String>()
         .trim()
@@ -60,106 +57,77 @@ fn clean_setting_text(value: Option<&Value>, max: usize) -> String {
         .collect()
 }
 
-/// Exact port of `src/settings.js:placesOf`. Accepts arbitrary JSON value for parity validation.
+fn sanitize_place_fields(
+    seen: &mut HashSet<String>,
+    id: &str,
+    name: &str,
+    sub: &str,
+    country: &str,
+    lat: f64,
+    lon: f64,
+) -> Option<Place> {
+    let id = sanitize_field(id, 40);
+    if id.is_empty() || seen.contains(&id) || !valid_point(lat, lon) {
+        return None;
+    }
+    seen.insert(id.clone());
+    let name = sanitize_field(name, 80);
+    Some(Place {
+        id,
+        name: if name.is_empty() {
+            "A place".to_string()
+        } else {
+            name
+        },
+        sub: sanitize_field(sub, 120),
+        country: sanitize_field(country, 2),
+        lat,
+        lon,
+    })
+}
+
+/// Exact port of `src/settings.js:placesOf`. Accepts arbitrary JSON for parity validation.
 pub fn places_of_value(raw: Option<&Value>) -> Vec<Place> {
     let Some(list) = raw.and_then(Value::as_array) else {
         return Vec::new();
     };
-    let mut seen = HashSet::new();
-    seen.insert(HERE.to_string());
+    let mut seen = HashSet::from([HERE.to_string()]);
     let mut out = Vec::new();
     for item in list {
         let Some(obj) = item.as_object() else {
             continue;
         };
-        let id = clean_setting_text(obj.get("id"), 40);
-        let (Some(lat), Some(lon)) = (
+        let (Some(id), Some(lat), Some(lon)) = (
+            obj.get("id").and_then(Value::as_str),
             obj.get("lat").and_then(Value::as_f64),
             obj.get("lon").and_then(Value::as_f64),
         ) else {
             continue;
         };
-        if id.is_empty() || seen.contains(&id) || !valid_point(lat, lon) {
-            continue;
-        }
-        seen.insert(id.clone());
-        let name = clean_setting_text(obj.get("name"), 80);
-        out.push(Place {
-            id,
-            name: if name.is_empty() {
-                "A place".to_string()
-            } else {
-                name
-            },
-            sub: clean_setting_text(obj.get("sub"), 120),
-            country: clean_setting_text(obj.get("country"), 2),
-            lat,
-            lon,
-        });
-        if out.len() >= PLACES_MAX {
-            break;
+        let name = obj.get("name").and_then(Value::as_str).unwrap_or("");
+        let sub = obj.get("sub").and_then(Value::as_str).unwrap_or("");
+        let country = obj.get("country").and_then(Value::as_str).unwrap_or("");
+        if let Some(place) = sanitize_place_fields(&mut seen, id, name, sub, country, lat, lon) {
+            out.push(place);
+            if out.len() >= PLACES_MAX {
+                break;
+            }
         }
     }
     out
 }
 
 pub fn places_of(state: &SavedState) -> Vec<Place> {
-    let mut seen = HashSet::new();
-    seen.insert(HERE.to_string());
+    let mut seen = HashSet::from([HERE.to_string()]);
     let mut out = Vec::new();
     for p in &state.places {
-        let id: String = p
-            .id
-            .chars()
-            .map(|c| if is_control_or_format(c) { ' ' } else { c })
-            .collect::<String>()
-            .trim()
-            .chars()
-            .take(40)
-            .collect();
-        if id.is_empty() || seen.contains(&id) || !valid_point(p.lat, p.lon) {
-            continue;
-        }
-        seen.insert(id.clone());
-        let name: String = p
-            .name
-            .chars()
-            .map(|c| if is_control_or_format(c) { ' ' } else { c })
-            .collect::<String>()
-            .trim()
-            .chars()
-            .take(80)
-            .collect();
-        out.push(Place {
-            id,
-            name: if name.is_empty() {
-                "A place".to_string()
-            } else {
-                name
-            },
-            sub: p
-                .sub
-                .chars()
-                .map(|c| if is_control_or_format(c) { ' ' } else { c })
-                .collect::<String>()
-                .trim()
-                .chars()
-                .take(120)
-                .collect(),
-            country: p
-                .country
-                .chars()
-                .map(|c| if is_control_or_format(c) { ' ' } else { c })
-                .collect::<String>()
-                .trim()
-                .chars()
-                .take(2)
-                .collect(),
-            lat: p.lat,
-            lon: p.lon,
-        });
-        if out.len() >= PLACES_MAX {
-            break;
+        if let Some(place) =
+            sanitize_place_fields(&mut seen, &p.id, &p.name, &p.sub, &p.country, p.lat, p.lon)
+        {
+            out.push(place);
+            if out.len() >= PLACES_MAX {
+                break;
+            }
         }
     }
     out
@@ -174,7 +142,11 @@ pub fn home_key(state: &SavedState, here: Option<&HereLocation>) -> Option<Strin
 }
 
 /// Resolves `'here'`, `'home'`, or a place id into its current `ResolvedPlace`.
-pub fn place_for(key: &str, state: &SavedState, here: Option<&HereLocation>) -> Option<ResolvedPlace> {
+pub fn place_for(
+    key: &str,
+    state: &SavedState,
+    here: Option<&HereLocation>,
+) -> Option<ResolvedPlace> {
     let owned_home;
     let which = if key == "home" {
         owned_home = home_key(state, here)?;
@@ -199,14 +171,17 @@ pub fn place_for(key: &str, state: &SavedState, here: Option<&HereLocation>) -> 
             here: true,
         });
     }
-    places_of(state).into_iter().find(|p| p.id == which).map(|p| ResolvedPlace {
-        key: p.id,
-        name: p.name,
-        sub: p.sub,
-        lat: p.lat,
-        lon: p.lon,
-        here: false,
-    })
+    places_of(state)
+        .into_iter()
+        .find(|p| p.id == which)
+        .map(|p| ResolvedPlace {
+            key: p.id,
+            name: p.name,
+            sub: p.sub,
+            lat: p.lat,
+            lon: p.lon,
+            here: false,
+        })
 }
 
 /// The place currently shown: the chosen one if still present, else home.

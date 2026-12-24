@@ -42,7 +42,11 @@ pub fn rgba(c: [u8; 3], a: f32) -> Hsla {
 
 /// Resolves Atmos's Linux default font stack: `'JetBrains Mono', 'JetBrainsMono Nerd Font', sans-serif`.
 pub fn resolve_font_family(all_fonts: &[String]) -> Option<String> {
-    for candidate in ["JetBrains Mono", "JetBrainsMono Nerd Font", "JetBrainsMono NF"] {
+    for candidate in [
+        "JetBrains Mono",
+        "JetBrainsMono Nerd Font",
+        "JetBrainsMono NF",
+    ] {
         if let Some(found) = all_fonts.iter().find(|f| f.eq_ignore_ascii_case(candidate)) {
             return Some(found.clone());
         }
