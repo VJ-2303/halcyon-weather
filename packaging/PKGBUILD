@@ -1,0 +1,23 @@
+# Maintainer: local
+pkgname=atmos-weather-gpui
+pkgver=1.14.0
+pkgrel=1
+pkgdesc='Native Linux GPUI port of Atmos Weather (Open-Meteo + chatcn pixel art)'
+arch=('x86_64')
+license=('GPL-3.0-only' 'LicenseRef-chatcn')
+depends=('vulkan-icd-loader' 'wayland' 'libxkbcommon' 'fontconfig' 'freetype2')
+makedepends=('cargo' 'pkgconf')
+
+build() {
+  cd "$startdir/.."
+  CARGO_BUILD_JOBS=2 cargo build --release --locked -p atmos-app
+}
+
+package() {
+  cd "$startdir/.."
+  install -Dm755 target/release/atmos-app "$pkgdir/usr/bin/atmos-weather"
+  install -Dm644 packaging/atmos-weather.desktop "$pkgdir/usr/share/applications/atmos-weather.desktop"
+  install -Dm644 assets/icon.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/atmos-weather.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 assets/LICENSE-chatcn "$pkgdir/usr/share/licenses/$pkgname/LICENSE-chatcn"
+}

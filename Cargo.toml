@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/atmos-core",
+    "crates/atmos-print",
+    "crates/atmos-parity",
+    "crates/atmos-app",
+]
+
+[workspace.package]
+edition = "2021"
+version = "1.14.0"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+gpui-kit = { version = "1.1", default-features = false, features = ["gpui-fast", "x11"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3.6", features = ["json", "rustls"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10.4"
+image = { version = "0.25.10", default-features = false }
+smallvec = "1"
+libm = "0.2"
+zbus = { version = "5", default-features = false, features = ["blocking-api", "async-io"] }
+urlencoding = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

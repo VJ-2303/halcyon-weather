@@ -1,0 +1,10 @@
+[package]
+name = "atmos-print"
+edition.workspace = true
+version.workspace = true
+# NOTE: Contains ported pixel-art scene code from chatcn (© 2026 Aaditya Chowdhury,
+# chatcn License). Usable inside this app; NOT open source and NOT for standalone publishing.
+publish = false
+
+[dependencies]
+libm.workspace = true

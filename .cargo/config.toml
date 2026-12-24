@@ -1,0 +1,11 @@
+# Keep laptop cool & memory usage gentle while compiling Rust (7 GiB RAM).
+[build]
+jobs = 2
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package.atmos-print]
+opt-level = 2
+
