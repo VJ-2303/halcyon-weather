@@ -290,11 +290,16 @@ impl SceneHost {
             if let (Some(t0), Some(t1), Some(t2), Some(t3)) = (t0, t1, t2, t3) {
                 let t4 = Instant::now();
                 eprintln!(
-                    "frame {}x{} -> {}x{}: scene={:.2}ms paint={:.2}ms resample={:.2}ms img={:.2}ms",
+                    "frame {}x{} -> {}x{} h={:.4} mode={:?} moving={} rain={:.2} since={:.0} scene={:.2}ms paint={:.2}ms resample={:.2}ms img={:.2}ms",
                     layout.cells,
                     layout.rows,
                     dst_w,
                     dst_h,
+                    h,
+                    self.springs.mode,
+                    moving,
+                    levels.rain,
+                    light.since_ms,
                     (t1 - t0).as_secs_f64() * 1000.0,
                     (t2 - t1).as_secs_f64() * 1000.0,
                     (t3 - t2).as_secs_f64() * 1000.0,

@@ -166,6 +166,8 @@ pub struct SceneEngine {
     tone: Vec<f32>,
     still: Vec<f32>,
     moved: Vec<f32>,
+    mist_lie: Vec<f32>,
+    mist_key: Option<(u64, u64)>,
     pub idx: Vec<u8>,
     kept_key: Option<(u64, u64, u64)>,
     kept_t: Option<u64>,
@@ -193,6 +195,8 @@ impl SceneEngine {
             tone: vec![0.0; total],
             still: vec![0.0; total],
             moved: vec![0.0; total],
+            mist_lie: Vec::new(),
+            mist_key: None,
             idx: vec![0; total],
             kept_key: None,
             kept_t: None,
@@ -215,6 +219,8 @@ impl SceneEngine {
         self.tone.resize(total, 0.0);
         self.still.resize(total, 0.0);
         self.moved.resize(total, 0.0);
+        self.mist_lie.clear();
+        self.mist_key = None;
         self.idx.resize(total, 0);
         self.geom = geom;
         self.kept_key = None;
@@ -702,25 +708,44 @@ impl SceneEngine {
                 }
             }
 
-            // Mist on far shore
+            // Mist on far shore (`mist_lie` depends only on `(day_id, h)`, never on `t` — cached bit-exact).
             if mist > 0.02 {
-                for y in (52 * K + up)..water {
-                    let uy = g.down(y);
-                    let row_off = y * cw;
-                    for x in 0..cw {
-                        let i = row_off + x;
-                        if mat_buf[i] > mat::TREE {
-                            continue;
+                let y_start = 52 * K + up;
+                let band_len = (water - y_start) * cw;
+                let m_key = (day_id, h.to_bits());
+                if self.mist_key != Some(m_key) || self.mist_lie.len() != band_len {
+                    self.mist_lie.resize(band_len, -1.0);
+                    let drift_x = (day.from + h) * 5.0;
+                    for y in y_start..water {
+                        let uy = g.down(y);
+                        let row_off = y * cw;
+                        let m_row = (y - y_start) * cw;
+                        let uy_25 = uy / 2.5;
+                        for (x, &ux) in self.ux_row.iter().enumerate().take(cw) {
+                            let i = row_off + x;
+                            if mat_buf[i] > mat::TREE {
+                                self.mist_lie[m_row + x] = -1.0;
+                                continue;
+                            }
+                            let sp = (uy - 67.0) / 3.2;
+                            let shore = libm::exp(-(sp * sp)) * 0.85;
+                            let ap = (uy - 60.0 - libm::sin(ux / 17.0) * 1.5) / 2.0;
+                            let above = libm::exp(-(ap * ap)) * 0.5;
+                            let nv = 0.55 + 0.6 * fbm((ux + drift_x) / 12.0, uy_25);
+                            let lie = (shore + above * smooth(90.0, 40.0, ux)) * nv * mist;
+                            self.mist_lie[m_row + x] = clamp(lie, 0.0, 0.9) as f32;
                         }
-                        let ux = g.across(x);
-                        let sp = (uy - 67.0) / 3.2;
-                        let shore = libm::exp(-(sp * sp)) * 0.85;
-                        let ap = (uy - 60.0 - libm::sin(ux / 17.0) * 1.5) / 2.0;
-                        let above = libm::exp(-(ap * ap)) * 0.5;
-                        let nv = 0.55 + 0.6 * fbm((ux + (day.from + h) * 5.0) / 12.0, uy / 2.5);
-                        let lie = (shore + above * smooth(90.0, 40.0, ux)) * nv * mist;
-                        self.tone[i] =
-                            lerp(self.tone[i] as f64, mist_tone, clamp(lie, 0.0, 0.9)) as f32;
+                    }
+                    self.mist_key = Some(m_key);
+                }
+                for y in y_start..water {
+                    let row_off = y * cw;
+                    let m_row = (y - y_start) * cw;
+                    for (x, &lie) in self.mist_lie[m_row..m_row + cw].iter().enumerate() {
+                        if lie >= 0.0 {
+                            let i = row_off + x;
+                            self.tone[i] = lerp(self.tone[i] as f64, mist_tone, lie as f64) as f32;
+                        }
                     }
                 }
             }
