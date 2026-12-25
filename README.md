@@ -4,7 +4,7 @@
 
 Halcyon Weather is a native desktop weather app for **Linux** and **Windows**. Instead of a dashboard of numbers, it renders your forecast as an animated printed scene — sunrise over the lake, rain on the water, lightning over the hills — that changes with the real weather where you are.
 
-![Halcyon Weather — night scene over the lake with the 16-day forecast strip](docs/screenshots/scene.png)
+![Halcyon Weather — sunny morning over the lake in Los Angeles](docs/screenshots/losangeles.webp)
 
 ## Features
 
@@ -15,7 +15,19 @@ Halcyon Weather is a native desktop weather app for **Linux** and **Windows**. I
 - 🪶 **Lightweight & native** — a single optimized binary (Rust + GPUI), small window by default, works beautifully on tiling window managers like Hyprland/Omarchy.
 - 💻 **Also a CLI** — `halcyon-app --print London` prints a one-line forecast anywhere.
 
-![Settings page — units, places, and about](docs/screenshots/settings.png)
+## Gallery
+
+Every place and hour paints a different scene — live weather, all day and all night:
+
+| Sunny morning — Los Angeles | Partly cloudy afternoon — New York |
+|---|---|
+| ![Sunny morning in Los Angeles](docs/screenshots/losangeles.webp) | ![Partly cloudy afternoon in New York](docs/screenshots/newyork.webp) |
+| **Light rain at night — Singapore** | **A clear, starry night — Dubai** |
+| ![Light rain at night in Singapore](docs/screenshots/singapore.webp) | ![Clear night in Dubai](docs/screenshots/dubai.webp) |
+
+*A cloudy midnight in Saravanampatti:*
+
+![Cloudy midnight in Saravanampatti](docs/screenshots/saravanampatti.webp)
 
 ## Install
 
