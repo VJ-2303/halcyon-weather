@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Halcyon Weather - Windows installer (per-user, no admin needed).
 
@@ -36,7 +36,7 @@ $AppName   = "halcyon-weather"
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\HalcyonWeather"
 $ExePath    = Join-Path $InstallDir "$AppName.exe"
 $Shortcut   = Join-Path ([Environment]::GetFolderPath("Programs")) "Halcyon Weather.lnk"
-# $PSScriptRoot is empty when run via `irm ... | iex` — fall back to the CWD.
+# $PSScriptRoot is empty when run via `irm ... | iex` - fall back to the CWD.
 $RepoRoot   = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 
 if ($Uninstall) {
