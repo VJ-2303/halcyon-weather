@@ -554,15 +554,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "atmos-parity"
-version = "1.14.0"
-dependencies = [
- "atmos-print",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "atmos-print"
 version = "1.14.0"
 dependencies = [

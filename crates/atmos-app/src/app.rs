@@ -20,8 +20,12 @@ use crate::days::render_days;
 use crate::menu::{render_context_menu, MenuState};
 use crate::popover::{render_popover, PopoverState};
 use crate::scene_host::SceneHost;
-use crate::theme::{resolve_font_family, rgb, rgba, INK, TITLEBAR_HEIGHT_PX};
+use crate::theme::{
+    resolve_font_family, rgb, rgba, INK, TIMELINE_HEIGHT_PX, TITLEBAR_HEIGHT_PX,
+    TOOLBAR_HEIGHT_PX,
+};
 use crate::titlebar::render_titlebar;
+use crate::toolbar::{render_timeline, render_toolbar};
 
 pub(crate) const HOUR_MS: f64 = 3_600_000.0;
 pub(crate) const IDLE_MS: u64 = 60_000;
@@ -58,6 +62,7 @@ pub struct WeatherApp {
     pub(crate) last_click_instant: Option<Instant>,
     pub(crate) timer_armed: bool,
     pub(crate) dragging: bool,
+    pub(crate) scrubbing: bool,
     pub(crate) drag_from: f64,
     pub(crate) drag_at_x: f32,
     pub(crate) wheel_rolled: f32,
@@ -95,6 +100,7 @@ impl WeatherApp {
             last_click_instant: None,
             timer_armed: false,
             dragging: false,
+            scrubbing: false,
             drag_from: 0.0,
             drag_at_x: 0.0,
             wheel_rolled: 0.0,
@@ -499,13 +505,16 @@ impl Render for WeatherApp {
         let viewport = window.viewport_size();
         let win_w = viewport.width.as_f32();
         let win_h = viewport.height.as_f32();
-        let tb_h = if self.native_decorations {
+        let titlebar_h = if self.native_decorations {
             0.0
         } else {
             TITLEBAR_HEIGHT_PX
         };
+        // Standard chrome around the (unchanged) artwork stage: toolbar on
+        // top, timeline footer at the bottom, scene fills the middle.
+        let tb_h = titlebar_h + TOOLBAR_HEIGHT_PX;
         let stage_w = win_w.max(1.0);
-        let stage_h = (win_h - tb_h).max(1.0);
+        let stage_h = (win_h - tb_h - TIMELINE_HEIGHT_PX).max(1.0);
         let dpr = window.scale_factor();
 
         self.scene_host.update_viewport(stage_w, stage_h, dpr);
@@ -537,7 +546,12 @@ impl Render for WeatherApp {
             .bg(bg_ink)
             .text_color(fg_ink)
             .overflow_hidden()
-            .on_key_down(cx.listener(Self::handle_key_down));
+            .on_key_down(cx.listener(Self::handle_key_down))
+            .on_mouse_move(cx.listener(Self::handle_scrub_move))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|app, _, _, cx| app.handle_scrub_up(cx)),
+            );
 
         if let Some(ff) = &self.font_family {
             root = root.font_family(ff.clone());
@@ -545,6 +559,7 @@ impl Render for WeatherApp {
         if !self.native_decorations {
             root = root.child(render_titlebar(window));
         }
+        root = root.child(render_toolbar(self, cx));
 
         let mut stage = div()
             .id("stage")
@@ -661,6 +676,6 @@ impl Render for WeatherApp {
             stage = stage.child(render_context_menu(self, stage_w, stage_h, cx));
         }
 
-        root.child(stage)
+        root.child(stage).child(render_timeline(self, win_w, cx))
     }
 }

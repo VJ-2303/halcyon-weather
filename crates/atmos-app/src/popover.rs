@@ -97,6 +97,14 @@ pub fn render_popover(
                         app.choose_saved_place(row_key.clone(), cx);
                     }),
                 )
+                .on_mouse_move(cx.listener(move |app, _, _, cx| {
+                    if let Some(pop) = app.popover.as_mut() {
+                        if pop.selected != idx {
+                            pop.selected = idx;
+                            cx.notify();
+                        }
+                    }
+                }))
                 .child(
                     div()
                         .flex_1()
@@ -189,6 +197,14 @@ pub fn render_popover(
                             app.choose_search_result(p_clone.clone(), cx);
                         }),
                     )
+                    .on_mouse_move(cx.listener(move |app, _, _, cx| {
+                        if let Some(pop) = app.popover.as_mut() {
+                            if pop.selected != idx {
+                                pop.selected = idx;
+                                cx.notify();
+                            }
+                        }
+                    }))
                     .child(
                         div()
                             .flex_1()
@@ -254,16 +270,64 @@ pub fn render_popover(
                 .py(px(7.0))
                 .rounded(px(8.0))
                 .bg(rgba(INK, 0.09))
-                .text_size(px(13.0))
-                .text_color(if pop.query.is_empty() {
-                    rgba(INK, 0.3)
-                } else {
-                    rgb(INK)
-                })
+                .border_1()
+                .border_color(rgba(INK, 0.16))
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .cursor_pointer()
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_size(px(13.0))
+                        .text_color(if pop.query.is_empty() {
+                            rgba(INK, 0.3)
+                        } else {
+                            rgb(INK)
+                        })
+                        .child(if pop.query.is_empty() {
+                            "Add a place…".to_string()
+                        } else {
+                            format!("{}|", pop.query)
+                        }),
+                )
                 .child(if pop.query.is_empty() {
-                    "Add a place…".to_string()
+                    div().into_any_element()
                 } else {
-                    format!("{}|", pop.query)
+                    div()
+                        .id("search-clear")
+                        .w(px(22.0))
+                        .h(px(22.0))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(6.0))
+                        .cursor_pointer()
+                        .text_color(rgba(INK, 0.5))
+                        .hover(|s| s.text_color(rgb(INK)).bg(rgba(INK, 0.1)))
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(|app, _, _, cx| {
+                                cx.stop_propagation();
+                                if let Some(pop) = app.popover.as_mut() {
+                                    pop.query.clear();
+                                    pop.selected = 0;
+                                }
+                                app.schedule_search(cx);
+                                cx.notify();
+                            }),
+                        )
+                        .child(
+                            svg()
+                                .path("icons/close.svg")
+                                .w(px(11.0))
+                                .h(px(11.0))
+                                .text_color(rgba(INK, 0.7)),
+                        )
+                        .into_any_element()
                 }),
         )
         .child(list)

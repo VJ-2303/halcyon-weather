@@ -8,6 +8,7 @@ use gpui_kit::{
 
 use crate::app::WeatherApp;
 use crate::menu::MenuState;
+use crate::toolbar::track_frac;
 
 impl WeatherApp {
     pub(crate) fn handle_key_down(
@@ -90,38 +91,72 @@ impl WeatherApp {
             return;
         }
 
-        if key == "escape" {
-            if self.menu.is_some() {
-                self.menu = None;
-                cx.notify();
-            } else {
-                self.reset_to_now(cx);
-            }
-            return;
-        }
+        // No global keyboard shortcuts: outside the Places search field,
+        // keys do nothing. Scrubbing is mouse-only (timeline slider,
+        // prev/next buttons, wheel, scene drag).
+    }
 
+    /// Scrub the scene to a day-relative hour (shared by the timeline
+    /// slider, prev/next buttons, mouse wheel, and scene drag).
+    pub(crate) fn scrub_to(&mut self, rel_hour: f64, cx: &mut Context<Self>) {
         let Some(bars) = self.scene_host.day.as_ref().map(|d| d.bars) else {
             return;
         };
+        self.last_input = Instant::now();
+        let whole = self.scene_host.springs.travel(
+            rel_hour,
+            SpringMode::Glide,
+            self.scene_host.day_before,
+            self.scene_host.day_after,
+            bars,
+        );
+        self.on_hour_pick(whole, 0);
+        cx.notify();
+    }
+
+    pub(crate) fn step_hour(&mut self, delta: f64, cx: &mut Context<Self>) {
         let target = self.scene_host.springs.target;
-        let delta = match key {
-            "right" | "up" => Some(1.0),
-            "left" | "down" => Some(-1.0),
-            "pageup" => Some(3.0),
-            "pagedown" => Some(-3.0),
-            "home" => Some(-target),
-            "end" => Some(bars.saturating_sub(1) as f64 - target),
-            _ => None,
+        self.scrub_to(target + delta, cx);
+    }
+
+    fn scrub_to_window_x(&mut self, win_w: f32, x: f32, cx: &mut Context<Self>) {
+        let Some(bars) = self.scene_host.day.as_ref().map(|d| d.bars) else {
+            return;
         };
-        if let Some(d) = delta {
-            let whole = self.scene_host.springs.travel(
-                target + d,
-                SpringMode::Glide,
-                self.scene_host.day_before,
-                self.scene_host.day_after,
-                bars,
-            );
-            self.on_hour_pick(whole, 0);
+        if bars <= 1 {
+            return;
+        }
+        let rel = track_frac(win_w, x) * (bars - 1) as f64;
+        self.scrub_to(rel, cx);
+    }
+
+    pub(crate) fn handle_track_down(
+        &mut self,
+        ev: &MouseDownEvent,
+        cx: &mut Context<Self>,
+    ) {
+        cx.stop_propagation();
+        self.scrubbing = true;
+        let win_w = self.scene_host.stage_size.0;
+        self.scrub_to_window_x(win_w, ev.position.x.as_f32(), cx);
+    }
+
+    pub(crate) fn handle_scrub_move(
+        &mut self,
+        ev: &MouseMoveEvent,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.scrubbing {
+            return;
+        }
+        let win_w = self.scene_host.stage_size.0;
+        self.scrub_to_window_x(win_w, ev.position.x.as_f32(), cx);
+    }
+
+    pub(crate) fn handle_scrub_up(&mut self, cx: &mut Context<Self>) {
+        if self.scrubbing {
+            self.scrubbing = false;
             cx.notify();
         }
     }
@@ -250,16 +285,6 @@ impl WeatherApp {
             return;
         }
         self.wheel_rolled = 0.0;
-        if let Some(bars) = self.scene_host.day.as_ref().map(|d| d.bars) {
-            let whole = self.scene_host.springs.travel(
-                self.scene_host.springs.target + by.signum() as f64,
-                SpringMode::Glide,
-                self.scene_host.day_before,
-                self.scene_host.day_after,
-                bars,
-            );
-            self.on_hour_pick(whole, 0);
-            cx.notify();
-        }
+        self.step_hour(by.signum() as f64, cx);
     }
 }
