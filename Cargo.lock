@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "atmos-app"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "atmos-core",
  "atmos-print",
@@ -542,7 +542,7 @@ dependencies = [
 
 [[package]]
 name = "atmos-core"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -555,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "atmos-print"
-version = "1.14.0"
+version = "1.14.1"
 dependencies = [
  "libm",
 ]

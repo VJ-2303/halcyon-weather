@@ -58,7 +58,10 @@ fn to_gamma(c: f64) -> f64 {
 }
 
 fn parse_hex_byte(s: &str, idx: usize) -> u8 {
-    u8::from_str_radix(&s[idx..idx + 2], 16).expect("valid hex byte")
+    // Never panic on malformed input: out-of-range/non-hex bytes read as 0.
+    s.get(idx..idx + 2)
+        .and_then(|b| u8::from_str_radix(b, 16).ok())
+        .unwrap_or(0)
 }
 
 pub fn hex_to_lab(hex: &str) -> Lab {

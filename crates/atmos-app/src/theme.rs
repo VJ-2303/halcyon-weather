@@ -4,11 +4,7 @@ use gpui_kit::{hsla, Hsla};
 pub const INK: [u8; 3] = [255, 255, 255];
 pub const SURFACE: [u8; 3] = [22, 22, 24];
 pub const NEGATIVE: [u8; 3] = [248, 113, 113]; // #f87171
-pub const CLOSE_HOVER: [u8; 3] = [196, 43, 28]; // #c42b1c
 
-pub const TITLEBAR_HEIGHT_PX: f32 = 38.0;
-pub const TOOLBAR_HEIGHT_PX: f32 = 40.0;
-pub const TIMELINE_HEIGHT_PX: f32 = 54.0;
 
 #[inline]
 pub fn rgb(c: [u8; 3]) -> Hsla {

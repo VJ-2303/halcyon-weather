@@ -12,20 +12,16 @@ use atmos_core::storage::{load_forecasts, load_state, save_forecasts, save_state
 use atmos_core::units::{system_locale, to_temperature, units_of, TempUnit, Units};
 use atmos_print::{from_weather_code, Day, DayOptions, HourSpec, Rgb};
 use gpui_kit::{
-    bounds, canvas, div, prelude::*, px, size, AnyElement, Bounds, Context, Corners, FocusHandle,
+    bounds, canvas, div, prelude::*, px, size, svg, AnyElement, Bounds, Context, Corners,
+    FocusHandle,
     FontWeight, MouseButton, MouseDownEvent, Pixels, SharedString, Window,
 };
 
 use crate::days::render_days;
-use crate::menu::{render_context_menu, MenuState};
+use crate::settings::render_settings;
 use crate::popover::{render_popover, PopoverState};
 use crate::scene_host::SceneHost;
-use crate::theme::{
-    resolve_font_family, rgb, rgba, INK, TIMELINE_HEIGHT_PX, TITLEBAR_HEIGHT_PX,
-    TOOLBAR_HEIGHT_PX,
-};
-use crate::titlebar::render_titlebar;
-use crate::toolbar::{render_timeline, render_toolbar};
+use crate::theme::{resolve_font_family, rgb, rgba, INK, SURFACE};
 
 pub(crate) const HOUR_MS: f64 = 3_600_000.0;
 pub(crate) const IDLE_MS: u64 = 60_000;
@@ -47,7 +43,6 @@ pub(crate) struct Pick {
 }
 
 pub struct WeatherApp {
-    pub(crate) native_decorations: bool,
     pub(crate) font_family: Option<String>,
     pub(crate) focus_handle: FocusHandle,
     pub(crate) locale: String,
@@ -62,16 +57,15 @@ pub struct WeatherApp {
     pub(crate) last_click_instant: Option<Instant>,
     pub(crate) timer_armed: bool,
     pub(crate) dragging: bool,
-    pub(crate) scrubbing: bool,
     pub(crate) drag_from: f64,
     pub(crate) drag_at_x: f32,
     pub(crate) wheel_rolled: f32,
     pub(crate) popover: Option<PopoverState>,
-    pub(crate) menu: Option<MenuState>,
+    pub(crate) show_settings: bool,
 }
 
 impl WeatherApp {
-    pub fn new(native_decorations: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let state = load_state();
         let forecasts = load_forecasts();
         let here = current_location();
@@ -85,7 +79,6 @@ impl WeatherApp {
         focus_handle.focus(window, cx);
 
         let mut app = Self {
-            native_decorations,
             font_family,
             focus_handle,
             locale,
@@ -100,12 +93,11 @@ impl WeatherApp {
             last_click_instant: None,
             timer_armed: false,
             dragging: false,
-            scrubbing: false,
             drag_from: 0.0,
             drag_at_x: 0.0,
             wheel_rolled: 0.0,
             popover: None,
-            menu: None,
+            show_settings: false,
         };
 
         app.sync_day_from_state();
@@ -144,10 +136,12 @@ impl WeatherApp {
     pub(crate) fn sync_day_from_state(&mut self) {
         let units = self.units();
         let Some(key) = self.place_key() else {
+            self.pick = None;
             self.scene_host.clear_day();
             return;
         };
         let Some(place) = place_for(&key, &self.state, self.here.as_ref()) else {
+            self.pick = None;
             self.scene_host.clear_day();
             return;
         };
@@ -166,13 +160,10 @@ impl WeatherApp {
             }
         }
         let today = day_at(&forecast.daily, now).unwrap_or(0);
-        let live = self.pick.is_none();
-        let index = if live {
-            live_hour
-        } else {
-            self.pick.unwrap().hour
+        let (index, day_idx) = match self.pick {
+            Some(p) => (p.hour, p.day),
+            None => (live_hour, today),
         };
-        let day_idx = if live { today } else { self.pick.unwrap().day };
 
         let from = Self::day_start_idx(forecast, day_idx);
         let daily_t = forecast.daily.time.get(day_idx).copied().unwrap_or(0.0);
@@ -303,7 +294,6 @@ impl WeatherApp {
             self.popover = None;
             return;
         }
-        self.menu = None;
         self.popover = Some(PopoverState {
             x,
             y,
@@ -318,7 +308,6 @@ impl WeatherApp {
 
     pub(crate) fn choose_saved_place(&mut self, key: String, cx: &mut Context<Self>) {
         self.popover = None;
-        self.menu = None;
         self.pick = None;
         self.state.shown = Some(key.clone());
         self.save_and_sync(cx);
@@ -352,6 +341,10 @@ impl WeatherApp {
             .collect();
         if self.state.shown.as_deref() == Some(id) {
             self.state.shown = home_key(&self.state, self.here.as_ref());
+        }
+        // Keep the popover selection in bounds after the list shrinks.
+        if let Some(pop) = self.popover.as_mut() {
+            pop.selected = 0;
         }
         let _ = self
             .scheduler
@@ -505,16 +498,11 @@ impl Render for WeatherApp {
         let viewport = window.viewport_size();
         let win_w = viewport.width.as_f32();
         let win_h = viewport.height.as_f32();
-        let titlebar_h = if self.native_decorations {
-            0.0
-        } else {
-            TITLEBAR_HEIGHT_PX
-        };
-        // Standard chrome around the (unchanged) artwork stage: toolbar on
-        // top, timeline footer at the bottom, scene fills the middle.
-        let tb_h = titlebar_h + TOOLBAR_HEIGHT_PX;
+        // No app chrome at all: native (Omarchy/Hyprland) decorations come
+        // from the window manager, and the artwork fills the whole window.
+        // The only in-app control is a small floating gear (bottom-right).
         let stage_w = win_w.max(1.0);
-        let stage_h = (win_h - tb_h - TIMELINE_HEIGHT_PX).max(1.0);
+        let stage_h = win_h.max(1.0);
         let dpr = window.scale_factor();
 
         self.scene_host.update_viewport(stage_w, stage_h, dpr);
@@ -546,20 +534,11 @@ impl Render for WeatherApp {
             .bg(bg_ink)
             .text_color(fg_ink)
             .overflow_hidden()
-            .on_key_down(cx.listener(Self::handle_key_down))
-            .on_mouse_move(cx.listener(Self::handle_scrub_move))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(|app, _, _, cx| app.handle_scrub_up(cx)),
-            );
+            .on_key_down(cx.listener(Self::handle_key_down));
 
         if let Some(ff) = &self.font_family {
             root = root.font_family(ff.clone());
         }
-        if !self.native_decorations {
-            root = root.child(render_titlebar(window));
-        }
-        root = root.child(render_toolbar(self, cx));
 
         let mut stage = div()
             .id("stage")
@@ -574,13 +553,11 @@ impl Render for WeatherApp {
                 MouseButton::Left,
                 cx.listener(|app, _, _, cx| app.handle_stage_left_up(cx)),
             )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |app, ev, _, cx| app.handle_stage_right_down(ev, tb_h, cx)),
-            )
             .on_scroll(cx.listener(Self::handle_stage_scroll));
 
-        if let (Some(img), Some(layout)) = (
+        if self.show_settings {
+            stage = stage.child(render_settings(self, cx));
+        } else if let (Some(img), Some(layout)) = (
             self.scene_host.current_image.clone(),
             self.scene_host.layout,
         ) {
@@ -672,10 +649,49 @@ impl Render for WeatherApp {
         if self.popover.is_some() {
             stage = stage.child(render_popover(self, stage_w, stage_h, cx));
         }
-        if self.menu.is_some() {
-            stage = stage.child(render_context_menu(self, stage_w, stage_h, cx));
-        }
 
-        root.child(stage).child(render_timeline(self, win_w, cx))
+        // The one and only chrome: a small frosted gear floating over the
+        // artwork's dark foreground (bottom-right), opening Settings.
+        let gear_active = self.show_settings;
+        stage = stage.child(
+            div()
+                .id("settings-gear")
+                .absolute()
+                .right(px(14.0))
+                .bottom(px(14.0))
+                .w(px(38.0))
+                .h(px(38.0))
+                .rounded(px(19.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .cursor_pointer()
+                .bg(if gear_active {
+                    rgba(INK, 0.22)
+                } else {
+                    rgba(SURFACE, 0.5)
+                })
+                .border_1()
+                .border_color(rgba(INK, 0.16))
+                .hover(|s| s.bg(rgba(SURFACE, 0.78)))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|app, _, _, cx| {
+                        cx.stop_propagation();
+                        app.show_settings = !app.show_settings;
+                        app.popover = None;
+                        cx.notify();
+                    }),
+                )
+                .child(
+                    svg()
+                        .path("icons/settings.svg")
+                        .w(px(18.0))
+                        .h(px(18.0))
+                        .text_color(rgba(INK, 0.92)),
+                ),
+        );
+
+        root.child(stage)
     }
 }

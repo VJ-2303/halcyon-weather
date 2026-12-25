@@ -136,6 +136,15 @@ impl SceneHost {
         self.day = None;
         self.day_key.clear();
         self.label_key = None;
+        self.day_location.clear();
+        self.labels = CardLabels::default();
+        self.drawn_sign = None;
+        // Drop the stale frame so the empty state ("Add a place") renders
+        // instead of the removed city's last scene. The GPU image itself
+        // is reclaimed via pending_drop on the next step_and_render pass.
+        if let Some(img) = self.current_image.take() {
+            self.pending_drop.push(img);
+        }
     }
 
     pub fn update_viewport(&mut self, stage_w: f32, stage_h: f32, dpr: f32) {
@@ -282,7 +291,7 @@ impl SceneHost {
             self.bgra_cap = bgra.len();
             let t3 = self.bench_enabled.then(Instant::now);
             let buf: ImageBuffer<Rgba<u8>, Vec<u8>> =
-                ImageBuffer::from_raw(dst_w as u32, dst_h as u32, bgra).expect("valid bgra buffer");
+                ImageBuffer::from_raw(dst_w as u32, dst_h as u32, bgra)?;
             let new_img = Arc::new(RenderImage::new(SmallVec::from_elem(Frame::new(buf), 1)));
             if let Some(old) = self.current_image.replace(new_img) {
                 self.pending_drop.push(old);

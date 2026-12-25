@@ -3,6 +3,10 @@ name = "atmos-core"
 edition.workspace = true
 version.workspace = true
 license.workspace = true
+description = "Weather data, settings, and persistence core for Atmos Weather (Open-Meteo)"
+
+[lints]
+workspace = true
 
 [features]
 default = []

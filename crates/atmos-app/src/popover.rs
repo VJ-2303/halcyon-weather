@@ -69,6 +69,17 @@ pub fn render_popover(
         for p in places_of(&app.state) {
             items.push((p.id, p.name, p.sub, true));
         }
+        // Never render a zero-child scrollable list (empty places state).
+        if items.is_empty() {
+            list = list.child(
+                div()
+                    .px(px(10.0))
+                    .py(px(8.0))
+                    .text_size(px(12.5))
+                    .text_color(rgba(INK, 0.5))
+                    .child("No places yet — search above to add one."),
+            );
+        }
         for (idx, (key, name, sub, removable)) in items.into_iter().enumerate() {
             let is_on = active_key.as_deref() == Some(key.as_str()) || idx == pop.selected;
             let now_c = kept_for(&app.forecasts, Some(&key))

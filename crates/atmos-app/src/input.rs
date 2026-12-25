@@ -7,8 +7,6 @@ use gpui_kit::{
 };
 
 use crate::app::WeatherApp;
-use crate::menu::MenuState;
-use crate::toolbar::track_frac;
 
 impl WeatherApp {
     pub(crate) fn handle_key_down(
@@ -88,7 +86,6 @@ impl WeatherApp {
                     }
                 }
             }
-            return;
         }
 
         // No global keyboard shortcuts: outside the Places search field,
@@ -96,8 +93,8 @@ impl WeatherApp {
         // prev/next buttons, wheel, scene drag).
     }
 
-    /// Scrub the scene to a day-relative hour (shared by the timeline
-    /// slider, prev/next buttons, mouse wheel, and scene drag).
+    /// Scrub the scene to a day-relative hour (shared by the mouse wheel
+    /// and scene drag; there is no timeline/toolbar chrome anymore).
     pub(crate) fn scrub_to(&mut self, rel_hour: f64, cx: &mut Context<Self>) {
         let Some(bars) = self.scene_host.day.as_ref().map(|d| d.bars) else {
             return;
@@ -119,48 +116,6 @@ impl WeatherApp {
         self.scrub_to(target + delta, cx);
     }
 
-    fn scrub_to_window_x(&mut self, win_w: f32, x: f32, cx: &mut Context<Self>) {
-        let Some(bars) = self.scene_host.day.as_ref().map(|d| d.bars) else {
-            return;
-        };
-        if bars <= 1 {
-            return;
-        }
-        let rel = track_frac(win_w, x) * (bars - 1) as f64;
-        self.scrub_to(rel, cx);
-    }
-
-    pub(crate) fn handle_track_down(
-        &mut self,
-        ev: &MouseDownEvent,
-        cx: &mut Context<Self>,
-    ) {
-        cx.stop_propagation();
-        self.scrubbing = true;
-        let win_w = self.scene_host.stage_size.0;
-        self.scrub_to_window_x(win_w, ev.position.x.as_f32(), cx);
-    }
-
-    pub(crate) fn handle_scrub_move(
-        &mut self,
-        ev: &MouseMoveEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        if !self.scrubbing {
-            return;
-        }
-        let win_w = self.scene_host.stage_size.0;
-        self.scrub_to_window_x(win_w, ev.position.x.as_f32(), cx);
-    }
-
-    pub(crate) fn handle_scrub_up(&mut self, cx: &mut Context<Self>) {
-        if self.scrubbing {
-            self.scrubbing = false;
-            cx.notify();
-        }
-    }
-
     pub(crate) fn handle_stage_left_down(
         &mut self,
         ev: &MouseDownEvent,
@@ -168,9 +123,8 @@ impl WeatherApp {
         cx: &mut Context<Self>,
     ) {
         self.last_input = Instant::now();
-        if self.popover.is_some() || self.menu.is_some() {
+        if self.popover.is_some() {
             self.popover = None;
-            self.menu = None;
             cx.notify();
             return;
         }
@@ -243,21 +197,6 @@ impl WeatherApp {
             );
             self.on_hour_pick(whole, 0);
         }
-        cx.notify();
-    }
-
-    pub(crate) fn handle_stage_right_down(
-        &mut self,
-        ev: &MouseDownEvent,
-        tb_h: f32,
-        cx: &mut Context<Self>,
-    ) {
-        self.last_input = Instant::now();
-        self.popover = None;
-        self.menu = Some(MenuState {
-            x: ev.position.x.as_f32(),
-            y: (ev.position.y.as_f32() - tb_h).max(0.0),
-        });
         cx.notify();
     }
 

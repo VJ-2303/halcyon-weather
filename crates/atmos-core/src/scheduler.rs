@@ -51,6 +51,8 @@ fn fetch_json(url: &str) -> Result<Value, String> {
     }
     response
         .body_mut()
+        .with_config()
+        .limit(2 * 1024 * 1024)
         .read_json::<Value>()
         .map_err(|_| "Open-Meteo’s answer wasn’t a forecast".to_string())
 }

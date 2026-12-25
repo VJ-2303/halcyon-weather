@@ -4,6 +4,10 @@ edition.workspace = true
 version.workspace = true
 license.workspace = true
 publish = false
+description = "Native desktop weather application with animated pixel-art scenes (GPUI)"
+
+[lints]
+workspace = true
 
 [dependencies]
 atmos-core = { path = "../atmos-core" }

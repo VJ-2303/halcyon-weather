@@ -32,6 +32,7 @@ impl EmbeddedAssets {
                 Some(include_bytes!("../../../assets/icons/menu-forecast.svg"))
             }
             "icons/menu-art.svg" => Some(include_bytes!("../../../assets/icons/menu-art.svg")),
+            "icons/settings.svg" => Some(include_bytes!("../../../assets/icons/settings.svg")),
             _ => None,
         }
     }
@@ -51,6 +52,7 @@ impl AssetSource for EmbeddedAssets {
             "icons/menu-temperature.svg",
             "icons/menu-clock.svg",
             "icons/menu-refresh.svg",
+            "icons/settings.svg",
             "icons/menu-forecast.svg",
             "icons/menu-art.svg",
         ];
