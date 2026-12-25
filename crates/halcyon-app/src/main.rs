@@ -66,11 +66,14 @@ fn run_print_cli(query: Option<&str>) -> Result<(), String> {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut print_mode = false;
+    let mut open_settings = false;
     let mut print_query: Vec<String> = Vec::new();
     for arg in &args {
         // --native-decorations is accepted for compatibility; native
         // (server) decorations are now always used (Omarchy/Hyprland style).
         if arg == "--native-decorations" {
+        } else if arg == "--settings" {
+            open_settings = true;
         } else if arg == "--print" {
             print_mode = true;
         } else if print_mode {
@@ -105,7 +108,7 @@ fn main() {
                 ..Default::default()
             };
             cx.open_window(options, move |window, cx| {
-                cx.new(|cx| app::WeatherApp::new(window, cx))
+                cx.new(|cx| app::WeatherApp::new(window, cx, open_settings))
             })
             .detach_and_log_err(cx);
             cx.activate(true);

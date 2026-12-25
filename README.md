@@ -1,36 +1,45 @@
-# Halcyon Weather (Rust + GPUI)
+# Halcyon Weather
 
-Halcyon Weather is a native desktop weather app for **Linux (Wayland/X11) and Windows**, built with Rust and `gpui-kit` (`gpui-fast`). Forecasts come from Open-Meteo and are rendered as an animated pixel-art world.
+**Your weather, as a small living pixel-art world.**
 
-## Workspace Layout
+Halcyon Weather is a native desktop weather app for **Linux** and **Windows**. Instead of a dashboard of numbers, it renders your forecast as an animated printed scene — sunrise over the lake, rain on the water, lightning over the hills — that changes with the real weather where you are.
 
-- `crates/halcyon-core` — WMO weather codes, Open-Meteo forecast/geocoding client (`ureq` + `rustls`, 12 s timeout, 2 MiB response cap), settings, units, per-platform JSON persistence, retry scheduler, and optional GeoClue2 on Linux (`--features geoclue`).
-- `crates/halcyon-print` — Pure-Rust 4-ink pixel world renderer, OKLab palette transitions, wave-front painter, analytical 2-step anti-moiré resampler, springs, lightning, word formatters, and all 17 `16×16` pixel-art weather icons. (`publish = false` under the chatcn License.)
-- `crates/halcyon-app` — GPUI desktop application: full-window artwork, floating gear button opening a Settings page (places, units, refresh, about), responsive day strip, Places search popover, and `--print [place]` CLI mode.
-- `assets/` — App icon, menu/gear/close SVGs, and `LICENSE-chatcn`.
-- `packaging/` — `halcyon-weather.desktop` and Arch `PKGBUILD` (Linux).
+![Halcyon Weather — night scene over the lake with the 16-day forecast strip](docs/screenshots/scene.png)
 
-## Build & Run
+## Features
 
-```bash
-cargo build -p halcyon-app            # or: cargo build --release -p halcyon-app
-./target/release/halcyon-app          # Windows: .\target\release\halcyon-app.exe
-./target/release/halcyon-app --print London   # one-shot CLI forecast
-```
+- 🌦️ **Weather as a world** — the scene paints current conditions live: sun and moon arcs, drifting clouds, rain, snow, fog, storms with lightning, and birds by day.
+- 🕐 **Scrub through time** — drag the scene or scroll to travel forward and backward through the hours; click any day in the strip to jump to its afternoon.
+- 📍 **Your places** — save multiple cities, switch between them, and search for new ones by name.
+- ⚙️ **Clean settings** — one gear button, nothing else in the way: units (°C/°F, 12/24-hour clock), places, refresh, and about.
+- 🪶 **Lightweight & native** — a single optimized binary (Rust + GPUI), small window by default, works beautifully on tiling window managers like Hyprland/Omarchy.
+- 💻 **Also a CLI** — `halcyon-app --print London` prints a one-line forecast anywhere.
 
-Linux system dependencies (for `gpui-fast`): `wayland`, `libxkbcommon`, `fontconfig`, `freetype2`, `vulkan-icd-loader` (see `packaging/PKGBUILD`). The window uses native (server) decorations — e.g. Omarchy/Hyprland on Linux; `--native-decorations` is accepted for compatibility.
+![Settings page — units, places, and about](docs/screenshots/settings.png)
 
 ## Install
 
-**Linux** (per-user, no sudo — installs binary, desktop entry, icon, and licenses under `~/.local`):
+### Linux
+
+Per-user install (no sudo) — binary, desktop entry, icon, and licenses under `~/.local`:
+
+```bash
+curl -fsSL https://github.com/VJ-2303/halcyon-weather/releases/latest/download/install.sh | bash
+```
+
+…or from a checkout / with a locally built binary:
 
 ```bash
 ./scripts/install.sh                                # latest GitHub release
-./scripts/install.sh ./target/release/halcyon-app  # or a locally built binary
+./scripts/install.sh ./target/release/halcyon-app  # local binary
 ./scripts/install.sh --uninstall
 ```
 
-**Windows** (per-user — installs to `%LOCALAPPDATA%\Programs\HalcyonWeather` with a Start Menu shortcut):
+Arch Linux users can also build with `packaging/PKGBUILD`.
+
+### Windows
+
+Per-user install (no admin) — installs to `%LOCALAPPDATA%\Programs\HalcyonWeather` with a Start Menu shortcut:
 
 ```powershell
 .\scripts\install.ps1
@@ -38,23 +47,16 @@ Linux system dependencies (for `gpui-fast`): `wayland`, `libxkbcommon`, `fontcon
 .\scripts\install.ps1 -Uninstall
 ```
 
-## Release (Linux + Windows)
+Or just download `halcyon-weather` / `halcyon-weather.exe` (plus the license files) from the [latest release](https://github.com/VJ-2303/halcyon-weather/releases/latest) and run it directly.
 
-Pushing a `v*` tag builds release binaries for Linux and Windows via GitHub Actions (`.github/workflows/release.yml`) and attaches them — with license files and `SHA256SUMS` — to a GitHub Release. Every push/PR also runs tests + clippy (`-D warnings`) on both OSes.
+## Usage
 
-## Data locations
+- **Drag** the scene horizontally, or use the **mouse wheel**, to scrub hours — seamlessly across midnight. Double-click to return to live weather (it also returns automatically after 60 seconds idle).
+- **Click a day** in the bottom strip to jump to that day at 14:00; click it again (or today) to go back to now.
+- **Gear button** (bottom-right): opens Settings — manage places, choose °C/°F and 12/24-hour clock, refresh the forecast.
+- **CLI:** `halcyon-app --print [place]` prints a one-line forecast; `--settings` opens the app directly on the Settings page.
 
-| Platform | Settings | Cached forecasts |
-|---|---|---|
-| Linux | `$XDG_CONFIG_HOME/halcyon-weather/state.json` | `$XDG_CACHE_HOME/halcyon-weather/forecasts.json` |
-| Windows | `%APPDATA%\halcyon-weather\state.json` | `%LOCALAPPDATA%\halcyon-weather\forecasts.json` |
-
-## Controls
-
-- **Drag** the scene horizontally or use the **mouse wheel** to scrub hours (seamless across midnight). (No keyboard shortcuts — typing only works inside the Places search field.)
-- **Gear icon** (bottom-right, the only chrome): opens the **Settings page** — places (switch/add/remove, search field + clickable list), temperature/clock units, Refresh, and about/links. Use **Back** to return. The artwork fills the whole window.
-- **Click a day** in the bottom strip to jump to `14:00` (click again or click today to return to live weather).
-- **Double-clicking** the scene returns to live weather (also auto-returns after 60 s idle).
+Settings and cached forecasts are stored per-platform under an `halcyon-weather` folder (`~/.config` + `~/.cache` on Linux, `%APPDATA%` + `%LOCALAPPDATA%` on Windows).
 
 ## Credits
 
@@ -62,4 +64,29 @@ Pushing a `v*` tag builds release binaries for Linux and Windows via GitHub Acti
 - **Weather data** — [Open-Meteo](https://open-meteo.com/) (forecast + geocoding APIs).
 - **GUI** — [GPUI](https://github.com/zed-industries/zed) via [gpui-kit](https://gpui-kit.com).
 
-Halcyon Weather itself is released under GPL-3.0-only (see `LICENSE`), except for the chatcn scene code in `crates/halcyon-print`, which remains under its own license above.
+## License
+
+Halcyon Weather is released under **GPL-3.0-only** (see `LICENSE`), except for the chatcn pixel-art scene code in `crates/halcyon-print`, which remains under the chatcn License described above.
+
+---
+
+<details>
+<summary><b>For developers — building from source</b></summary>
+
+```bash
+cargo build -p halcyon-app                 # debug
+cargo build --release -p halcyon-app       # optimized release binary
+./target/release/halcyon-app --print London
+```
+
+Linux dependencies (for `gpui-fast`): `wayland`, `libxkbcommon`, `fontconfig`, `freetype2`, `vulkan-icd-loader` (see `packaging/PKGBUILD`).
+
+Workspace:
+
+- `crates/halcyon-core` — weather codes, Open-Meteo client (12 s timeout, 2 MiB cap), settings, units, per-platform persistence, retry scheduler, optional GeoClue2 (`--features geoclue`, Linux).
+- `crates/halcyon-print` — pixel-art scene renderer (palette transitions, painter, anti-moiré resampler, springs, lightning, icons). `publish = false` under the chatcn License.
+- `crates/halcyon-app` — the GPUI desktop application.
+
+Releases: pushing a `v*` tag builds Linux + Windows binaries via GitHub Actions (`.github/workflows/release.yml`) and publishes them with checksums and license files. Every push/PR runs clippy (`-D warnings`) and tests on both OSes.
+
+</details>

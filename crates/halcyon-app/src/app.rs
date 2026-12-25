@@ -65,7 +65,7 @@ pub struct WeatherApp {
 }
 
 impl WeatherApp {
-    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(window: &mut Window, cx: &mut Context<Self>, open_settings: bool) -> Self {
         let state = load_state();
         let forecasts = load_forecasts();
         let here = current_location();
@@ -97,7 +97,7 @@ impl WeatherApp {
             drag_at_x: 0.0,
             wheel_rolled: 0.0,
             popover: None,
-            show_settings: false,
+            show_settings: open_settings,
         };
 
         app.sync_day_from_state();
