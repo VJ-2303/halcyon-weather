@@ -56,6 +56,8 @@ jobs:
           fi
           cp LICENSE dist/
           cp assets/LICENSE-chatcn dist/LICENSE-chatcn
+          cp scripts/install.sh dist/
+          cp scripts/install.ps1 dist/
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -91,6 +93,8 @@ jobs:
             halcyon-weather.exe
             halcyon-weather.desktop
             icon.svg
+            install.sh
+            install.ps1
             LICENSE
             LICENSE-chatcn
             SHA256SUMS

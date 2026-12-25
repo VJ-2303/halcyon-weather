@@ -25,7 +25,7 @@ Linux system dependencies (for `gpui-fast`): `wayland`, `libxkbcommon`, `fontcon
 **Linux** (per-user, no sudo — installs binary, desktop entry, icon, and licenses under `~/.local`):
 
 ```bash
-HALCYON_REPO=owner/repo ./scripts/install.sh        # latest GitHub release
+./scripts/install.sh                                # latest GitHub release
 ./scripts/install.sh ./target/release/halcyon-app  # or a locally built binary
 ./scripts/install.sh --uninstall
 ```
@@ -33,7 +33,7 @@ HALCYON_REPO=owner/repo ./scripts/install.sh        # latest GitHub release
 **Windows** (per-user — installs to `%LOCALAPPDATA%\Programs\HalcyonWeather` with a Start Menu shortcut):
 
 ```powershell
-$env:HALCYON_REPO = "owner/repo"; .\scripts\install.ps1
+.\scripts\install.ps1
 .\scripts\install.ps1 -BinaryPath .\target\release\halcyon-app.exe
 .\scripts\install.ps1 -Uninstall
 ```

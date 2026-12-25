@@ -20,7 +20,7 @@
 
 .EXAMPLE
   .\scripts\install.ps1
-  HALCYON_REPO=owner/repo .\scripts\install.ps1
+  .\scripts\install.ps1
   .\scripts\install.ps1 -BinaryPath .\target\release\halcyon-app.exe
   .\scripts\install.ps1 -Uninstall
 #>
@@ -56,10 +56,7 @@ if ($BinaryPath) {
 } elseif (Test-Path (Join-Path $RepoRoot "halcyon-weather.exe")) {
     $Src = (Resolve-Path (Join-Path $RepoRoot "halcyon-weather.exe")).Path
 } else {
-    if (-not $Repo) {
-        throw "No local binary found and -Repo / HALCYON_REPO is not set. " +
-              "Usage: `$env:HALCYON_REPO='owner/repo'; .\scripts\install.ps1"
-    }
+    if (-not $Repo) { $Repo = "VJ-2303/halcyon-weather" }
     $DownloadDir = Join-Path $env:TEMP "halcyon-weather-download"
     New-Item -ItemType Directory -Force -Path $DownloadDir | Out-Null
     $Src = Join-Path $DownloadDir "$AppName.exe"

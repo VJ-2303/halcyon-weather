@@ -3,7 +3,7 @@
 #
 # Usage:
 #   ./scripts/install.sh [path-to-binary]     # install a local binary
-#   HALCYON_REPO=owner/repo ./scripts/install.sh # download latest GitHub release
+#   ./scripts/install.sh                    # download latest GitHub release
 #   ./scripts/install.sh --uninstall
 set -euo pipefail
 
@@ -43,7 +43,7 @@ elif [[ -x "$REPO_ROOT/target/release/halcyon-app" ]]; then
 elif [[ -x "$REPO_ROOT/halcyon-weather" ]]; then
     BIN_SRC="$REPO_ROOT/halcyon-weather"
 else
-    REPO="${HALCYON_REPO:-}"
+    REPO="${HALCYON_REPO:-VJ-2303/halcyon-weather}"
     if [[ -z "$REPO" ]]; then
         echo "error: no local binary found and HALCYON_REPO is not set." >&2
         echo "usage: HALCYON_REPO=owner/repo $0   (or pass a path to a built binary)" >&2
