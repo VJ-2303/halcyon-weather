@@ -13,7 +13,7 @@ Halcyon Weather is a native desktop weather app for **Linux** and **Windows**. I
 - 📍 **Your places** — save multiple cities, switch between them, and search for new ones by name.
 - ⚙️ **Clean settings** — one gear button, nothing else in the way: units (°C/°F, 12/24-hour clock), places, refresh, and about.
 - 🪶 **Lightweight & native** — a single optimized binary (Rust + GPUI), small window by default, works beautifully on tiling window managers like Hyprland/Omarchy.
-- 💻 **Also a CLI** — `halcyon-app --print London` prints a one-line forecast anywhere.
+- 💻 **Also a CLI** — `halcyon-weather --print London` prints a one-line forecast anywhere.
 
 ## Gallery
 
@@ -66,7 +66,7 @@ Or just download `halcyon-weather` / `halcyon-weather.exe` (plus the license fil
 - **Drag** the scene horizontally, or use the **mouse wheel**, to scrub hours — seamlessly across midnight. Double-click to return to live weather (it also returns automatically after 60 seconds idle).
 - **Click a day** in the bottom strip to jump to that day at 14:00; click it again (or today) to go back to now.
 - **Gear button** (bottom-right): opens Settings — manage places, choose °C/°F and 12/24-hour clock, refresh the forecast.
-- **CLI:** `halcyon-app --print [place]` prints a one-line forecast; `--settings` opens the app directly on the Settings page.
+- **CLI:** `halcyon-weather --print [place]` prints a one-line forecast; `--settings` opens the app directly on the Settings page.
 
 Settings and cached forecasts are stored per-platform under an `halcyon-weather` folder (`~/.config` + `~/.cache` on Linux, `%APPDATA%` + `%LOCALAPPDATA%` on Windows).
 

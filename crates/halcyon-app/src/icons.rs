@@ -17,21 +17,12 @@ impl EmbeddedAssets {
         match path {
             "icon.svg" => Some(include_bytes!("../../../assets/icon.svg")),
             "icons/close.svg" => Some(include_bytes!("../../../assets/icons/close.svg")),
-            "icons/menu-place.svg" => Some(include_bytes!("../../../assets/icons/menu-place.svg")),
-            "icons/menu-places.svg" => {
-                Some(include_bytes!("../../../assets/icons/menu-places.svg"))
-            }
-            "icons/menu-temperature.svg" => {
-                Some(include_bytes!("../../../assets/icons/menu-temperature.svg"))
-            }
-            "icons/menu-clock.svg" => Some(include_bytes!("../../../assets/icons/menu-clock.svg")),
             "icons/menu-refresh.svg" => {
                 Some(include_bytes!("../../../assets/icons/menu-refresh.svg"))
             }
             "icons/menu-forecast.svg" => {
                 Some(include_bytes!("../../../assets/icons/menu-forecast.svg"))
             }
-            "icons/menu-art.svg" => Some(include_bytes!("../../../assets/icons/menu-art.svg")),
             "icons/settings.svg" => Some(include_bytes!("../../../assets/icons/settings.svg")),
             _ => None,
         }
@@ -47,14 +38,9 @@ impl AssetSource for EmbeddedAssets {
         const ALL: &[&str] = &[
             "icon.svg",
             "icons/close.svg",
-            "icons/menu-place.svg",
-            "icons/menu-places.svg",
-            "icons/menu-temperature.svg",
-            "icons/menu-clock.svg",
             "icons/menu-refresh.svg",
             "icons/settings.svg",
             "icons/menu-forecast.svg",
-            "icons/menu-art.svg",
         ];
         Ok(ALL
             .iter()

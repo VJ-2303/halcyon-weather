@@ -5,7 +5,7 @@ pkgrel=1
 pkgdesc='Halcyon Weather - native GPUI weather app (Open-Meteo + chatcn pixel art)'
 arch=('x86_64')
 license=('GPL-3.0-only' 'LicenseRef-chatcn')
-depends=('vulkan-icd-loader' 'wayland' 'libxkbcommon' 'fontconfig' 'freetype2')
+depends=('vulkan-icd-loader' 'wayland' 'libxkbcommon' 'libxkbcommon-x11' 'libxcb' 'fontconfig' 'freetype2')
 makedepends=('cargo' 'pkgconf')
 
 build() {

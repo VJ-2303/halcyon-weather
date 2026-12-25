@@ -55,8 +55,8 @@ else
     curl -fsSL -o "$TMP_DIR/$APP_NAME" \
         "https://github.com/$REPO/releases/latest/download/$APP_NAME"
     BIN_SRC="$TMP_DIR/$APP_NAME"
-    # License files (best effort — the binary is the important part).
-    for f in LICENSE LICENSE-chatcn; do
+    # License files and icon (best effort — the binary is the important part).
+    for f in LICENSE LICENSE-chatcn icon.svg; do
         curl -fsSL -o "$TMP_DIR/$f" \
             "https://github.com/$REPO/releases/latest/download/$f" 2>/dev/null || true
     done
@@ -77,9 +77,11 @@ for f in LICENSE LICENSE-chatcn; do
     fi
 done
 
-# Icon (from a repo checkout if present).
+# Icon (from a repo checkout or downloaded release asset).
 if [[ -f "$REPO_ROOT/assets/icon.svg" ]]; then
     install -m 0644 "$REPO_ROOT/assets/icon.svg" "$ICON_DIR/$APP_NAME.svg"
+elif [[ -n "$TMP_DIR" && -f "$TMP_DIR/icon.svg" ]]; then
+    install -m 0644 "$TMP_DIR/icon.svg" "$ICON_DIR/$APP_NAME.svg"
 fi
 
 # Desktop entry pointing at the installed binary.

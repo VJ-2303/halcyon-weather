@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Halcyon Weather - Windows installer (per-user, no admin needed).
 
@@ -19,7 +19,6 @@
   Remove the installed app and Start Menu shortcut.
 
 .EXAMPLE
-  .\scripts\install.ps1
   .\scripts\install.ps1
   .\scripts\install.ps1 -BinaryPath .\target\release\halcyon-app.exe
   .\scripts\install.ps1 -Uninstall
