@@ -36,7 +36,7 @@ Every place and hour paints a different scene — live weather, all day and all 
 Per-user install (no sudo) — binary, desktop entry, icon, and licenses under `~/.local`:
 
 ```bash
-curl -fsSL https://github.com/VJ-2303/halcyon-weather/releases/latest/download/install.sh | bash
+curl -sL https://github.com/VJ-2303/halcyon-weather/raw/master/get.sh | bash
 ```
 
 …or from a checkout / with a locally built binary:
@@ -54,7 +54,7 @@ Arch Linux users can also build with `packaging/PKGBUILD`.
 One command in PowerShell (per-user, no admin — installs to `%LOCALAPPDATA%\Programs\HalcyonWeather` with a Start Menu shortcut):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://github.com/VJ-2303/halcyon-weather/releases/latest/download/install.ps1 | iex"
+irm https://github.com/VJ-2303/halcyon-weather/raw/master/get.ps1 | iex
 ```
 
 Or from a checkout: `.\scripts\install.ps1` (add `-BinaryPath .\target\release\halcyon-app.exe` for a local build, `-Uninstall` to remove).
