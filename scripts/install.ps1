@@ -37,7 +37,8 @@ $AppName   = "halcyon-weather"
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\HalcyonWeather"
 $ExePath    = Join-Path $InstallDir "$AppName.exe"
 $Shortcut   = Join-Path ([Environment]::GetFolderPath("Programs")) "Halcyon Weather.lnk"
-$RepoRoot   = Split-Path -Parent $PSScriptRoot
+# $PSScriptRoot is empty when run via `irm ... | iex` — fall back to the CWD.
+$RepoRoot   = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { (Get-Location).Path }
 
 if ($Uninstall) {
     if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force }

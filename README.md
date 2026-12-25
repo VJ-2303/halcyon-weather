@@ -51,13 +51,13 @@ Arch Linux users can also build with `packaging/PKGBUILD`.
 
 ### Windows
 
-Per-user install (no admin) — installs to `%LOCALAPPDATA%\Programs\HalcyonWeather` with a Start Menu shortcut:
+One command in PowerShell (per-user, no admin — installs to `%LOCALAPPDATA%\Programs\HalcyonWeather` with a Start Menu shortcut):
 
 ```powershell
-.\scripts\install.ps1
-.\scripts\install.ps1 -BinaryPath .\target\release\halcyon-app.exe
-.\scripts\install.ps1 -Uninstall
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://github.com/VJ-2303/halcyon-weather/releases/latest/download/install.ps1 | iex"
 ```
+
+Or from a checkout: `.\scripts\install.ps1` (add `-BinaryPath .\target\release\halcyon-app.exe` for a local build, `-Uninstall` to remove).
 
 Or just download `halcyon-weather` / `halcyon-weather.exe` (plus the license files) from the [latest release](https://github.com/VJ-2303/halcyon-weather/releases/latest) and run it directly.
 

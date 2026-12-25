@@ -13,7 +13,8 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$DATA_HOME/applications"
 ICON_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
 LICENSE_DIR="$DATA_HOME/licenses/$APP_NAME"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# BASH_SOURCE is unset when piped via `curl | bash` — fall back to $0/CWD.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
 
 uninstall() {
@@ -31,7 +32,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
 fi
 
 TMP_DIR=""
-cleanup() { [[ -n "$TMP_DIR" ]] && rm -rf "$TMP_DIR"; }
+cleanup() { if [[ -n "${TMP_DIR:-}" ]]; then rm -rf "$TMP_DIR"; fi; }
 trap cleanup EXIT
 
 # --- Locate or download the binary -----------------------------------------
