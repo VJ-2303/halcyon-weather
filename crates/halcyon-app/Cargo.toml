@@ -1,0 +1,20 @@
+[package]
+name = "halcyon-app"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+description = "Native desktop weather application with animated pixel-art scenes (GPUI)"
+
+[lints]
+workspace = true
+
+[dependencies]
+halcyon-core = { path = "../halcyon-core" }
+halcyon-print = { path = "../halcyon-print" }
+chrono.workspace = true
+gpui-kit.workspace = true
+image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+smallvec.workspace = true

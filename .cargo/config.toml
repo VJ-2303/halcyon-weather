@@ -6,6 +6,6 @@ jobs = 2
 debug = "line-tables-only"
 split-debuginfo = "unpacked"
 
-[profile.dev.package.atmos-print]
+[profile.dev.package.halcyon-print]
 opt-level = 2
 

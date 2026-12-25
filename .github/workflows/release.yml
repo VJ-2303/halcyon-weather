@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -41,15 +41,27 @@ jobs:
         run: cargo test --workspace --locked
 
       - name: Build release binary
-        run: cargo build --release --locked -p atmos-app
+        run: cargo build --release --locked -p halcyon-app
 
-      - name: Upload binary
+      - name: Stage release files (binary named halcyon-weather + licenses)
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp target/release/halcyon-app.exe dist/halcyon-weather.exe
+          else
+            cp target/release/halcyon-app dist/halcyon-weather
+            cp packaging/halcyon-weather.desktop dist/
+            cp assets/icon.svg dist/
+          fi
+          cp LICENSE dist/
+          cp assets/LICENSE-chatcn dist/LICENSE-chatcn
+
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: atmos-${{ matrix.os }}
-          path: |
-            target/release/atmos-app
-            target/release/atmos-app.exe
+          name: halcyon-${{ matrix.os }}
+          path: dist/*
           if-no-files-found: error
 
   release:
@@ -65,8 +77,21 @@ jobs:
         with:
           merge-multiple: true
 
+      - name: Checksums
+        run: |
+          sha256sum halcyon-weather halcyon-weather.exe LICENSE LICENSE-chatcn \
+            halcyon-weather.desktop icon.svg > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          files: atmos-app*
+          files: |
+            halcyon-weather
+            halcyon-weather.exe
+            halcyon-weather.desktop
+            icon.svg
+            LICENSE
+            LICENSE-chatcn
+            SHA256SUMS
           generate_release_notes: true

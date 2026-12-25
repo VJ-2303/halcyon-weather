@@ -527,40 +527,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "atmos-app"
-version = "1.14.1"
-dependencies = [
- "atmos-core",
- "atmos-print",
- "chrono",
- "gpui-kit",
- "image",
- "serde",
- "serde_json",
- "smallvec",
-]
-
-[[package]]
-name = "atmos-core"
-version = "1.14.1"
-dependencies = [
- "chrono",
- "chrono-tz",
- "serde",
- "serde_json",
- "ureq",
- "urlencoding",
- "zbus 5.19.0",
-]
-
-[[package]]
-name = "atmos-print"
-version = "1.14.1"
-dependencies = [
- "libm",
-]
-
-[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3005,6 +2971,40 @@ checksum = "e20f99e46474f56bd905c56e817ebddcf377a611f94c53ac4649e4d3fa3c0cd0"
 dependencies = [
  "arraydeque",
  "smallvec",
+]
+
+[[package]]
+name = "halcyon-app"
+version = "1.0.0"
+dependencies = [
+ "chrono",
+ "gpui-kit",
+ "halcyon-core",
+ "halcyon-print",
+ "image",
+ "serde",
+ "serde_json",
+ "smallvec",
+]
+
+[[package]]
+name = "halcyon-core"
+version = "1.0.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "serde",
+ "serde_json",
+ "ureq",
+ "urlencoding",
+ "zbus 5.19.0",
+]
+
+[[package]]
+name = "halcyon-print"
+version = "1.0.0"
+dependencies = [
+ "libm",
 ]
 
 [[package]]
